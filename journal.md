@@ -29,5 +29,9 @@ branch 'featured/02-repare-wirh-doctor'
 
 ### Actinos 
 
-Création du fichier 'JOURNAL.md', qui 
+Création du fichier 'JOURNAL.md', qui va ilster notre conversation avec Claude
 
+## Etape 3
+branch 'feature/03-DevOps-Install-Docker'
+
+### Actions
