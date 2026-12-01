@@ -36,6 +36,8 @@ Cinq services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin
 ## 3. Commandes Utiles (Référence Agent — Exécution via le conteneur `php`)
 Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exécutées **à l'intérieur du conteneur `php`** (`docker compose exec php ...`) :
 
+> **WSL / Windows (à vérifier dès que `compose.yaml` existe) :** le dépôt vit dans le système de fichiers Linux de WSL (`/home/webdev/TP-mediator`). Si Claude Code tourne côté Windows (chemin `\\wsl.localhost\Ubuntu-22.04\...`), lancer les commandes Docker via WSL : `wsl -d Ubuntu-22.04 --cd /home/webdev/TP-mediator docker compose ...`.
+
 - **Démarrer la stack Docker :** `docker compose up -d --build`
 - **Accès aux interfaces de dev :**
   - Site Symfony (via Nginx) : `http://localhost:8000`
@@ -82,6 +84,15 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
 1. **Contrôleurs maigres (Thin Controllers) :** Un contrôleur ne contient aucune logique métier ni requête Doctrine complexe. Il délègue aux Services ou Handlers.
 2. **Validation automatique des entrées :** Utiliser les attributs Symfony 7 (`#[MapRequestPayload]`, `#[MapQueryString]`, `#[MapEntity]`) associés à des DTOs en `readonly class` validés par `Symfony\Component\Validator\Constraints`.
 3. **Injection de dépendances :** Utiliser exclusivement la promotion de propriétés dans le constructeur (`private readonly ...`). Utiliser `#[Autowire]` ou `#[AutowireIterator]` si nécessaire.
+
+### 5.1 Sécurité et qualité (cahier des charges §5)
+- **Rôles :** `ROLE_USER` et `ROLE_ADMIN` ; le back-office EasyAdmin est réservé à `ROLE_ADMIN`. Mots de passe hachés.
+- **CSRF** sur tous les formulaires.
+- **Uploads d'images** contrôlés : type, taille, nom de fichier.
+- **Audit `auditeur-securite`** après l'authentification, après le paiement et avant la préproduction.
+- **Tests PHPUnit** obligatoires sur le panier, la commande, le paiement (3 scénarios) et le stock.
+- **CI GitHub Actions** (à chaque push et pull request) : installation, lints, migrations sur une base de test, PHPUnit.
+- **`/code-review`** avant chaque pull request.
 
 ---
 
