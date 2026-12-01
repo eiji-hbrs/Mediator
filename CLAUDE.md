@@ -6,8 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 1. Contexte et Objectif du Projet
 
-Ce dépôt contient une plateforme e-commerce factice (sandbox / démonstrateur technique) construite avec **Symfony 7.4 LTS**.
+Ce dépôt contient une plateforme e-commerce factice (sandbox / démonstrateur technique) construite avec **Symfony 7.4 LTS**, consacrée aux **instruments de musique à corde pincée** (familles, public cible et langues de traduction : voir `README.md` et « Décisions » dans `.claude/MEMORY.md`).
 L'objectif est de produire un code de qualité production (architecture propre, typage strict, transactions ACID) tout en simulant les processus externes lourds (paiement, expédition, emails).
+
+**Documents de cadrage :** `Cahier des charges — TP-WEB2026 Symfony With Claude.md` (spécification : 7 modules fonctionnels, livrables, critères d'évaluation) et `PLAN.md` (étapes 0 à 13, agent prévu pour chacune).
 
 **Langue** : tout en français — commentaires, messages de validation, commits, documentation, échanges. Des langues étrangères pourront être ajoutées dans un second temps au projet.
 
