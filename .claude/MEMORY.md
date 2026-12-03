@@ -4,11 +4,12 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-03 10:05** — Branche `feature/03-DevOps-Install-Docker`. Étapes 1 et 2 commitées (`a2ebb37`, poussé), étape 3 faite et vérifiée OK mais **non commitée**.
+- **2026-12-03 10:10** — Branche `feature/03-DevOps-Install-Docker`. Étapes 1 et 2 commitées (`a2ebb37`, poussé) ; étape 3 vérifiée OK et commitée sur la même branche (`e3850ad`, **pas encore poussé** ; message à corriger avant le push : il parle de « docker » au lieu des bundles).
   - Étapes 1 et 2 : stack Docker et squelette Symfony 7.4.25 LTS (PHP 8.5.13), voir fiches du 2026-12-01.
   - Étape 3 : bundles installés (Vich 3, Liip 2.19 en `gd`, EasyAdmin 5.10, UX Twig/Live 3.8, Workflow 7.4, fixtures + Foundry en dev). Vich et Liip configurés à la main (recettes contrib ignorées). Voir `documentation-dev/2026-12-03_10-05_Installation-bundles.md`.
   - Branches : `main` (`75d2ffc`) n'a encore reçu ni `featured/02-repare-with-doctor` ni `feature/03-DevOps-Install-Docker` (`03` contient `02`). `75d2ffc` versionne `assets/vendor/` par erreur : à retirer du suivi (`git rm -r --cached assets/vendor`) lors de la fusion.
-  - Prochaine étape : committer l'étape 3 (branche dédiée conseillée), fusionner dans `main`, puis étape 4 (modèle de données, `architecte`).
+  - Base `app` (MariaDB, volume `tp-mediator_database_data`) : vide, aucune migration — normal avant l'étape 4.
+  - Prochaine étape : pousser `feature/03-DevOps-Install-Docker`, la fusionner dans `main` (avec `git rm -r --cached assets/vendor`), puis étape 4 (modèle de données, `architecte`).
 
 ## À faire
 
@@ -17,7 +18,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [ ] Ne pas committer `.claude/settings.local.json` ni le fichier parasite `nul` à la racine
 - [x] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony` (2026-12-01)
 - [x] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, `ux-twig-component`, `ux-live-component`, `workflow`, fixtures + Foundry) — agent `dev-symfony` (2026-12-03)
-- [ ] Fusionner `feature/03-DevOps-Install-Docker` (et l'étape 3) dans `main` et retirer `assets/vendor/` du suivi
+- [ ] Pousser `feature/03-DevOps-Install-Docker`, la fusionner dans `main` (étapes 1 à 3) et retirer `assets/vendor/` du suivi
 - [ ] Étape 4 : décider du sort des squelettes vides `src/DataFixtures/AppFixtures.php` et `src/Story/AppStory.php`
 - [ ] Ajouter `.claude/settings.local.json` à `.gitignore` (à valider)
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
