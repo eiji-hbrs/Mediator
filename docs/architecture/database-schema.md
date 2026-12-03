@@ -1,9 +1,10 @@
 # Schéma de la base de données
 
 > Étape 4 de `PLAN.md` — conception par l'agent `architecte` (2026-12-03).
-> Décisions et justification : [ADR 0001 — Modèle de données](decisions/0001-modele-de-donnees.md).
+> Décisions et justification : [ADR 0001 — Modèle de données](decisions/0001-modele-de-donnees.md),
+> [ADR 0002 — Marque et sous-type](decisions/0002-marque-et-sous-type.md).
 > Statut : **définitif** — options Q1 à Q7 validées par l'utilisateur le 2026-12-03 (voir § 9) ;
-> les variantes non retenues figurent en annexe A.
+> marque et sous-type (Q8, Q9) ajoutés le 2026-12-03 ; les variantes non retenues figurent en annexe A.
 
 Contexte technique vérifié dans `vendor/` :
 
@@ -29,7 +30,8 @@ Contexte technique vérifié dans `vendor/` :
 | `App\Entity\OrderItem` | `order_item` | Ligne de commande figée (snapshot) | UUIDv7 |
 | `App\Entity\ShippingAddress` | *(embarquée dans `customer_order`)* | Adresse de livraison figée (Q2) | — |
 | `App\Enum\OrderStatus` | *(colonne `status`)* | Places du workflow `order_process` | — |
-| `App\Enum\InstrumentFamily` | *(colonne `instrument_family`)* | Famille d'instrument du produit (Q1) | — |
+| `App\Enum\InstrumentFamily` | *(colonne `instrument_family`)* | Famille d'instrument du produit (Q1), dérivée du type | — |
+| `App\Enum\InstrumentType` | *(colonne `instrument_type`)* | Sous-type d'instrument du produit (Q9) | — |
 
 Nommage des tables : la stratégie `underscore` est active (`doctrine.yaml`). `order` étant un
 **mot réservé SQL**, la table de `Order` est nommée explicitement `customer_order`
@@ -37,7 +39,8 @@ Nommage des tables : la stratégie `underscore` est active (`doctrine.yaml`). `o
 
 ## 2. Diagramme
 
-Schéma définitif (enum `InstrumentFamily`, adresse embarquée, slug décoratif, référence lisible).
+Schéma définitif (enums `InstrumentFamily` et `InstrumentType`, marque en texte, adresse
+embarquée, slug décoratif, référence lisible).
 
 ```mermaid
 erDiagram
@@ -59,7 +62,9 @@ erDiagram
         varchar150 name
         varchar170 slug "décoratif"
         text description
-        varchar30 instrument_family "InstrumentFamily"
+        varchar80 brand "marque, texte libre"
+        varchar30 instrument_family "InstrumentFamily, dérivée du type"
+        varchar30 instrument_type "InstrumentType"
         int price_in_cents "unsigned"
         int stock "unsigned"
         varchar255 image_filename "nullable, Vich"
@@ -151,7 +156,9 @@ Classe annotée `#[Vich\Uploadable]`.
 | `name` | `string` | `string(150)` | non | `NotBlank`, `Length(min: 2, max: 150)` |
 | `slug` | `string` | `string(170)`, index simple `idx_product_slug` (non unique, voir § 7) | non | slug décoratif de l'URL `/produit/{id}/{slug}` (301 si différent) ; généré depuis `name` (`AsciiSlugger`), non unique, jamais utilisé pour charger le produit |
 | `description` | `string` | `text` | non | `NotBlank` |
-| `instrumentFamily` | `InstrumentFamily` | `string(30)`, `enumType` | non | `NotNull` (§ 4.7) |
+| `brand` | `string` | `string(80)` | non | `NotBlank`, `Length(max: 80)` ; marque en texte libre (ADR 0002, D7) ; le setter applique `trim()` et réduit les espaces multiples, **sans changer la casse** ; pas d'index (à créer avec un futur filtre par marque) |
+| `instrumentFamily` | `?InstrumentFamily` | `string(30)`, `enumType` | non | `NotNull` (§ 4.7) ; **dénormalisée** : écrite uniquement par `setInstrumentType()` (`= $type->family()`), **pas de `setInstrumentFamily()`** ; conservée pour le filtre `?famille=` et son index (ADR 0002, D6) |
+| `instrumentType` | `?InstrumentType` | `string(30)`, `enumType` | non | `NotNull` (§ 4.8) ; `setInstrumentType(InstrumentType $type)` synchronise `instrumentFamily` |
 | `priceInCents` | `int` | `integer` unsigned | non | `Positive` ; prix TTC, sans ventilation de TVA (Q6) |
 | `stock` | `int` | `integer` unsigned, défaut 0 | non | `PositiveOrZero` ; **modifié uniquement par le `StockManager`** côté vente (voir § 6) |
 | `imageFilename` | `?string` | `string(255)` | oui | rempli par Vich (`fileNameProperty`) ; jamais de BLOB |
@@ -163,6 +170,13 @@ Classe annotée `#[Vich\Uploadable]`.
 Méthode métier : `isPurchasable(int $quantity): bool` (`isActive && stock >= quantity`),
 utilisée par le panier (étape 8) et la création de commande (étape 9) — **vérification
 indicative**, la garantie se fait au décrément (§ 6).
+
+Contrainte de classe (ADR 0002, D9) : `#[Assert\Callback]` sur la méthode
+`validateInstrumentType(ExecutionContextInterface $context): void`. Si `instrumentType` et
+`instrumentFamily` sont non nuls et que `instrumentFamily !== instrumentType->family()`,
+violation sur le chemin `instrumentType` : « Le type « {{ type }} » n'appartient pas à la
+famille « {{ famille }} ». » (libellés via `label()`). Les valeurs nulles relèvent des `NotNull`.
+Filet de sécurité contre un état écrit sans passer par le setter (réflexion, Foundry forcé, SQL).
 
 ### 4.3 `Order` — table `customer_order`
 
@@ -259,7 +273,40 @@ enum InstrumentFamily: string
 
 Méthodes : `label(): string` (puis `TranslatableInterface` : clés `instrument_family.<value>`
 dans `translations/messages.{fr,en,nl,es}.yaml`), `group(): string` (`guitare` pour les trois
-guitares) pour un regroupement de navigation sans hiérarchie en base.
+guitares) pour un regroupement de navigation sans hiérarchie en base, et (ADR 0002)
+`hasSubtypes(): bool` = `count(InstrumentType::forFamily($this)) > 1` (faux pour les trois
+familles de guitare : leur type unique n'est pas réaffiché).
+
+### 4.8 `App\Enum\InstrumentType` (ADR 0002)
+
+Sous-type d'instrument, d'après le fichier fourni par l'utilisateur. **Chaque famille a au moins
+un type** ; les trois familles de guitare ont **un seul type**, de même valeur que la famille
+(les sous-types « classique / électrique / basse » du fichier sont déjà des familles). Valeurs
+préfixées par la famille (unicité : « classique » existe pour la guitare et la harpe).
+
+| Cas | Valeur | Libellé (`label()`) | Famille (`family()`) |
+| --- | --- | --- | --- |
+| `Lyre4Cordes` | `lyre_4_cordes` | Lyre 4 cordes | `Lyre` |
+| `Lyre7Cordes` | `lyre_7_cordes` | Lyre 7 cordes | `Lyre` |
+| `Lyre8Cordes` | `lyre_8_cordes` | Lyre 8 cordes | `Lyre` |
+| `UkuleleSoprano` | `ukulele_soprano` | Ukulélé soprano | `Ukulele` |
+| `UkuleleConcert` | `ukulele_concert` | Ukulélé concert | `Ukulele` |
+| `UkuleleTenor` | `ukulele_tenor` | Ukulélé ténor | `Ukulele` |
+| `UkuleleBaryton` | `ukulele_baryton` | Ukulélé baryton | `Ukulele` |
+| `LuthMedieval` | `luth_medieval` | Luth médiéval | `Luth` |
+| `LuthRenaissance` | `luth_renaissance` | Luth renaissance | `Luth` |
+| `LuthBaroque` | `luth_baroque` | Luth baroque | `Luth` |
+| `GuitareClassique` | `guitare_classique` | Guitare classique | `GuitareClassique` |
+| `GuitareElectrique` | `guitare_electrique` | Guitare électrique | `GuitareElectrique` |
+| `Basse` | `basse` | Basse | `Basse` |
+| `HarpeClassique` | `harpe_classique` | Harpe classique | `Harpe` |
+| `HarpeCeltique` | `harpe_celtique` | Harpe celtique | `Harpe` |
+| `HarpeChromatique` | `harpe_chromatique` | Harpe chromatique | `Harpe` |
+
+Méthodes : `label(): string` (libellé complet, affichable seul ; traduction future
+`instrument_type.<value>`), `family(): InstrumentFamily` (`match` exhaustif, sans `default`),
+`static forFamily(InstrumentFamily $family): list<self>` (ordre de déclaration). Colonne
+`VARCHAR(30)` (valeur la plus longue : 18 caractères). Ajouter un cas ne demande aucune migration.
 
 ## 5. Statut de commande et workflow `order_process` (préparation de l'étape 9)
 
@@ -353,7 +400,8 @@ l'édition EasyAdmin et impose de relire/rejouer en cas d'échec).
 | Table | Index / contrainte | Raison |
 | --- | --- | --- |
 | `user` | `UNIQ email` | connexion, unicité du compte |
-| `product` | `IDX (is_active, instrument_family)` | filtrage du catalogue |
+| `product` | `IDX (is_active, instrument_family)` | filtrage du catalogue (`?famille=`) ; inchangé par l'ADR 0002 |
+| `product` | *(aucun index sur `brand` ni `instrument_type`)* | aucun filtre ne les utilise (ADR 0002, D7-D8) ; un filtre `?marque=` ajoutera `IDX (is_active, brand)` ; un filtre `?type=` remplacera l'index famille par `IDX (is_active, instrument_family, instrument_type)`, le dépôt filtrant alors sur la famille **et** le type |
 | `product` | `IDX (created_at)` | tri « nouveautés » |
 | `product` | `IDX slug` (`idx_product_slug`, non unique) | déclaré dans l'entité lors de l'implémentation ; inutile au chargement (toujours par UUID), conservé car inoffensif |
 | `customer_order` | `UNIQ reference` | référence lisible unique |
@@ -387,6 +435,10 @@ compare pas les `CHECK` (elles seraient invisibles pour `doctrine:schema:validat
 7. Les URL publiques n'exposent que des UUIDv7 (produit, commande).
 8. Les fichiers image restent sur disque (`public/uploads/products/`) ; la base ne stocke que
    le nom de fichier.
+9. `Product::instrumentFamily === Product::instrumentType->family()` ; la famille n'est écrite
+   que par `setInstrumentType()` et la cohérence est contrôlée par `Assert\Callback` (ADR 0002).
+10. `Product::brand` est non vide, sans espaces en bord ni espaces multiples ; sa casse est
+    celle saisie.
 
 ## 9. Choix validés (2026-12-03)
 
@@ -399,9 +451,11 @@ compare pas les `CHECK` (elles seraient invisibles pour `doctrine:schema:validat
 | Q5 | Images Vich | `delete_on_update: false`, `delete_on_remove: false` (mapping `products`) | aucune colonne ; `config/packages/vich_uploader.yaml` |
 | Q6 | Prix et TVA | prix TTC, sans ventilation | aucune colonne de TVA |
 | Q7 | Commande sans compte | compte obligatoire | `customer_order.customer_id` non nul |
+| Q8 | Marque | texte libre `brand` sur `Product`, pas d'entité `Brand` | colonne `product.brand VARCHAR(80)` non nulle, sans index |
+| Q9 | Sous-type | enum `InstrumentType` (`family()`), un type unique par famille de guitare, famille dérivée du type et validée par `Assert\Callback` | colonne `product.instrument_type VARCHAR(30)` non nulle ; `instrument_family` conservée |
 
-Détail argumenté et alternatives : [ADR 0001](decisions/0001-modele-de-donnees.md) ; variantes
-non retenues : annexe A.
+Détail argumenté et alternatives : [ADR 0001](decisions/0001-modele-de-donnees.md) (Q1 à Q7),
+[ADR 0002](decisions/0002-marque-et-sous-type.md) (Q8, Q9) ; variantes non retenues : annexe A.
 
 ## 10. Ordre de création (entités et migrations)
 
@@ -427,6 +481,25 @@ migration « schéma initial », `migrations/Version20261203093730.php` (tables 
 
 Table `messenger_messages` : **non** créée à cette étape (dépend de la décision de l'étape 10).
 
+### Migration « marque et sous-type » (ADR 0002, à créer)
+
+Générée par `make:migration` après modification de `Product`, puis **éditée à la main** pour
+remplir les lignes existantes avant le passage en `NOT NULL` (une colonne enum vide ferait
+échouer l'hydratation). `up()` :
+
+1. `ALTER TABLE product ADD brand VARCHAR(80) DEFAULT NULL, ADD instrument_type VARCHAR(30) DEFAULT NULL` ;
+2. `UPDATE product SET brand = 'À renseigner'` ;
+3. `UPDATE product SET instrument_type = CASE instrument_family
+   WHEN 'lyre' THEN 'lyre_7_cordes' WHEN 'ukulele' THEN 'ukulele_soprano'
+   WHEN 'luth' THEN 'luth_renaissance' WHEN 'harpe' THEN 'harpe_celtique'
+   ELSE instrument_family END` (les trois familles de guitare ont un type de même valeur) ;
+4. `ALTER TABLE product MODIFY brand VARCHAR(80) NOT NULL, MODIFY instrument_type VARCHAR(30) NOT NULL`.
+
+`down()` : `ALTER TABLE product DROP brand, DROP instrument_type`. Aucun index ajouté ni
+supprimé. Les valeurs de remplissage sont provisoires : la base de dev est ensuite rechargée par
+`doctrine:fixtures:load -n`. Vérifications : `doctrine:schema:validate` (mapping sans `default`,
+donc colonnes sans `DEFAULT` en base), `doctrine:migrations:migrate prev` puis `migrate`.
+
 ## Annexe A — Variantes écartées (pour mémoire, ne pas implémenter)
 
 - **Entité `Category`** (alternative à l'enum, Q1) : table `category` (`id` UUIDv7, `name`
@@ -441,3 +514,7 @@ Table `messenger_messages` : **non** créée à cette étape (dépend de la déc
 - **Ventilation de TVA** (`vat_rate_basis_points` sur `product` et `order_item`) (Q6) : sans
   objet sans facturation.
 - **Commande invité** (`customer_id` nullable) (Q7) : sécurité et tests plus complexes.
+- **Entité `Brand`** (Q8) : écartée par l'utilisateur ; migration possible depuis `brand`.
+- **Sous-type nullable pour les guitares**, **famille unique « guitare »**, **suppression de la
+  colonne `instrument_family`**, **contrainte de validation personnalisée** (Q9) : voir
+  ADR 0002, « Alternatives écartées ».

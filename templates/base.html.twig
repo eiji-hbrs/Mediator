@@ -1,24 +1,49 @@
 <!DOCTYPE html>
-<html>
+<html lang="fr">
     <head>
         <meta charset="UTF-8">
-        <title>{% block title %}Welcome!{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
-        {% block stylesheets %}
-        {% endblock %}
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}Maison Cordes Pincées{% endblock %} — Maison Cordes Pincées</title>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>♪</text></svg>">
+        {% block stylesheets %}{% endblock %}
 
         {% block javascripts %}
             {% block importmap %}{{ importmap('app') }}{% endblock %}
         {% endblock %}
-
-        {% set frankenphp_hot_reload = app.request.server.get('FRANKENPHP_HOT_RELOAD') %}
-        {% if frankenphp_hot_reload %}
-        <meta name="frankenphp-hot-reload:url" content="{{ frankenphp_hot_reload }}">
-        <script src="https://cdn.jsdelivr.net/npm/idiomorph"></script>
-        <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
-        {% endif %}
     </head>
     <body>
-        {% block body %}{% endblock %}
+        <a class="skip-link" href="#contenu">Aller au contenu</a>
+
+        <header class="site-header">
+            <div class="container header-inner">
+                <a class="brand" href="{{ path('app_catalog') }}">Maison Cordes Pincées</a>
+                <nav class="main-nav" aria-label="Familles d'instruments">
+                    <ul>
+                        <li><a href="{{ path('app_catalog') }}"{% if app.current_route == 'app_catalog' and app.request.query.get('famille') is empty %} aria-current="page"{% endif %}>Tous</a></li>
+                        {% for famille in instrument_families() %}
+                            <li><a href="{{ path('app_catalog', {famille: famille.value}) }}"{% if app.request.query.get('famille') == famille.value %} aria-current="page"{% endif %}>{{ famille.label }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </nav>
+                {% block header_actions %}{% endblock %}
+            </div>
+        </header>
+
+        <main id="contenu" class="container">
+            {% for type, messages in app.flashes %}
+                {% for message in messages %}
+                    <div class="flash flash-{{ type }}" role="{{ type == 'error' or type == 'danger' ? 'alert' : 'status' }}">{{ message }}</div>
+                {% endfor %}
+            {% endfor %}
+
+            {% block body %}{% endblock %}
+        </main>
+
+        <footer class="site-footer">
+            <div class="container">
+                <p>Maison Cordes Pincées — lyres, ukulélés, luths, guitares et harpes.</p>
+                <p class="muted">Boutique de démonstration : aucun paiement réel n'est effectué.</p>
+            </div>
+        </footer>
     </body>
 </html>

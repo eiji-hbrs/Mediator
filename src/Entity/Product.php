@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Enum\InstrumentFamily;
+use App\Enum\InstrumentType;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
@@ -12,6 +13,7 @@ use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\String\Slugger\AsciiSlugger;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Vich\UploaderBundle\Mapping\Attribute as Vich;
 
 #[ORM\Entity(repositoryClass: ProductRepository::class)]
@@ -43,6 +45,15 @@ class Product
     #[ORM\Column(length: 30, enumType: InstrumentFamily::class)]
     #[Assert\NotNull]
     private ?InstrumentFamily $instrumentFamily = null;
+
+    #[ORM\Column(length: 30, enumType: InstrumentType::class)]
+    #[Assert\NotNull]
+    private ?InstrumentType $instrumentType = null;
+
+    #[ORM\Column(length: 80)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 80)]
+    private string $brand = '';
 
     /** Prix TTC en centimes. */
     #[ORM\Column(options: ['unsigned' => true])]
@@ -120,11 +131,47 @@ class Product
         return $this->instrumentFamily;
     }
 
-    public function setInstrumentFamily(InstrumentFamily $instrumentFamily): static
+    public function getInstrumentType(): ?InstrumentType
     {
-        $this->instrumentFamily = $instrumentFamily;
+        return $this->instrumentType;
+    }
+
+    /** La famille est dérivée du type : elle ne se saisit pas séparément. */
+    public function setInstrumentType(InstrumentType $instrumentType): static
+    {
+        $this->instrumentType = $instrumentType;
+        $this->instrumentFamily = $instrumentType->family();
 
         return $this;
+    }
+
+    public function getBrand(): string
+    {
+        return $this->brand;
+    }
+
+    /** Supprime les espaces superflus ; la casse (« Music Man ») est conservée. */
+    public function setBrand(string $brand): static
+    {
+        $this->brand = trim((string) preg_replace('/\s+/u', ' ', $brand));
+
+        return $this;
+    }
+
+    #[Assert\Callback]
+    public function validateInstrumentType(ExecutionContextInterface $context): void
+    {
+        if (null === $this->instrumentType || null === $this->instrumentFamily) {
+            return;
+        }
+
+        if ($this->instrumentFamily !== $this->instrumentType->family()) {
+            $context->buildViolation('Le type « {{ type }} » n\'appartient pas à la famille « {{ famille }} ».')
+                ->setParameter('{{ type }}', $this->instrumentType->label())
+                ->setParameter('{{ famille }}', $this->instrumentFamily->label())
+                ->atPath('instrumentType')
+                ->addViolation();
+        }
     }
 
     public function getPriceInCents(): int

@@ -1,0 +1,69 @@
+// Projet : Mediator (TI Mika)
+
+// type d'instruments
+** Lyre **
+4 cordes
+7 cordes 
+8 cordes
+/* marque */
+Choroi 
+Auris 
+Gartner
+
+
+** Ukulélé **
+- soprano
+- concert
+- ténor
+- Baryton
+/* marque */
+Kala 
+Ohana 
+Flight 
+
+
+** Luth **
+- médiéval
+- renaissance
+- baroque
+/* marque */
+Muzikkon
+Roosebeck
+Le Luth Doré
+
+
+** Guitare **
+- classique
+- électrique
+- basse
+/* marque */
+classique:
+Alhambra 
+Ortega
+Hanika
+
+électrique:
+Fender 
+Gibson 
+Schecter
+
+basse:
+Fender 
+Music Man
+ 
+** Harpe **
+- classique 
+- celtique
+- chromatique
+/* marque */
+classique:
+Camac
+Salvi Harps
+
+Celtique:
+Camac
+Dusty Strings
+
+Chromatique:
+Camac 
+Pleyel 

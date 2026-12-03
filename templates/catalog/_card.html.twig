@@ -1,0 +1,18 @@
+<article class="card">
+    <a class="card-link" href="{{ path('app_product_show', {id: product.id.toRfc4122, slug: product.slug}) }}">
+        {% if product.imageFilename %}
+            <img class="card-image" src="{{ product.imageFilename|imagine_filter('product_thumb') }}" alt="{{ product.name }}" width="300" height="300" loading="lazy">
+        {% else %}
+            <div class="card-image placeholder" role="img" aria-label="Aucune image pour {{ product.name }}"><span aria-hidden="true">♪</span></div>
+        {% endif %}
+        <div class="card-body">
+            <p class="card-family">{{ product.instrumentType.label }}</p>
+            <h2 class="card-title">{{ product.name }}</h2>
+            <p class="card-brand">{{ product.brand }}</p>
+            <p class="card-price">{{ product.priceInCents|price }}</p>
+            {% if product.stock == 0 %}
+                <p><span class="badge badge-out">Rupture de stock</span></p>
+            {% endif %}
+        </div>
+    </a>
+</article>
