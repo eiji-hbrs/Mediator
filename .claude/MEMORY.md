@@ -4,11 +4,12 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-03 12:02** — Branche `feature/05-donnees-demo` (contenu de départ identique à `main`). Étape 6 faite et vérifiée OK, **rien de commité** (créer `feature/06-catalogue` avant de committer).
-  - Étapes 1 à 5 dans `main` (local et `origin`, `9948c44` = PR #2 de l'étape 5).
-  - Étape 6 : catalogue public (`/` filtré par `?famille=` et paginé, `/produit/{uuid}/{slug}` avec 301), puis marque et sous-type (ADR 0002, enum `InstrumentType`, migration `Version20261203104808`) d'après `Projet  Mediator (TI Mika).txt` (fichier de l'utilisateur, source de vérité des sous-types et marques). `AppStory` : 37 produits. PHPUnit : 29 tests. Voir `documentation-dev/2026-12-03_12-02_Catalogue-marque-sous-type.md`.
-  - Seul écart avec le fichier : aucun produit Camac en harpe chromatique (Pleyel seul).
-  - Prochaine étape : committer l'étape 6, puis étape 7 (authentification, `dev-symfony` → `auditeur-securite`). Ne rien lancer sans demande explicite de l'utilisateur.
+- **2026-12-03 12:10** — Branche `feature/06-catalogue`. Étape 6 terminée et vérifiée OK.
+  - Étapes 1 à 6 dans `main` sur GitHub (`e9a3d82` = PR #3 de l'étape 6) ; `main` local encore sur `9948c44` (à avancer).
+  - Étape 6 : catalogue public (`/` filtré par `?famille=` et paginé, `/produit/{uuid}/{slug}` avec 301), marque et sous-type (ADR 0002, enum `InstrumentType`, migration `Version20261203104808`) d'après `Projet  Mediator (TI Mika).txt` (fichier de l'utilisateur, source de vérité des sous-types et marques). Voir les fiches `2026-12-03_12-02` et `2026-12-03_12-10`.
+  - Après la PR #3 : harpe chromatique Camac ajoutée (`6032551`, poussé, **pas encore fusionné** dans `main`) → `AppStory` : 38 produits, tous les couples marque × sous-type du fichier représentés. PHPUnit : 30 tests.
+  - À confirmer : les noms « Aurore » (Camac) et « Mélusine » (Dusty Strings) ne sont-ils pas des modèles réels ?
+  - Prochaine étape : committer la fiche 12-10 et `MEMORY.md`, ouvrir et fusionner la PR `feature/06-catalogue` → `main`, puis étape 7 (authentification, `dev-symfony` → `auditeur-securite`). Ne rien lancer sans demande explicite de l'utilisateur.
 
 ## À faire
 
