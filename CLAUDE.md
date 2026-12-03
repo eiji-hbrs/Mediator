@@ -36,7 +36,9 @@ Cinq services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin
 ## 3. Commandes Utiles (Référence Agent — Exécution via le conteneur `php`)
 Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exécutées **à l'intérieur du conteneur `php`** (`docker compose exec php ...`) :
 
-> **WSL / Windows (à vérifier dès que `compose.yaml` existe) :** le dépôt vit dans le système de fichiers Linux de WSL (`/home/webdev/TP-mediator`). Si Claude Code tourne côté Windows (chemin `\\wsl.localhost\Ubuntu-22.04\...`), lancer les commandes Docker via WSL : `wsl -d Ubuntu-22.04 --cd /home/webdev/TP-mediator docker compose ...`.
+> **WSL / Windows (vérifié le 2026-12-01) :** le dépôt vit dans le système de fichiers Linux de WSL (`/home/webdev/TP-mediator`). Si Claude Code tourne côté Windows (chemin `\\wsl.localhost\Ubuntu-22.04\...`), lancer les commandes Docker via WSL : `wsl -d Ubuntu-22.04 --cd '~/TP-mediator' docker compose ...`.
+> - Ne pas écrire `--cd /home/webdev/TP-mediator` depuis Git Bash : le chemin est converti en chemin Windows (`WSL/ERROR_PATH_NOT_FOUND`).
+> - Dans `bash -c '...'`, utiliser des guillemets simples pour que `$var` et `$(...)` ne soient pas interprétés côté Windows.
 
 - **Démarrer la stack Docker :** `docker compose up -d --build`
 - **Accès aux interfaces de dev :**
@@ -98,10 +100,7 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
 
 ## 6. Agents spécialisés
 
-Déléguer aux sous-agents de `.claude/agents/` (règles de choix, enchaînements types et règles transverses : `.claude/models.md` ; en cas de doute entre deux niveaux, prendre le plus élevé) :
-- Haiku : `verificateur` (tests + lint), `redacteur-docs`, `admin-crud` (EasyAdmin simple)
-- Sonnet : `dev-symfony`, `migrations`, `testeur`, `devops`
-- Opus : `architecte`, `auditeur-securite`, `debogueur`
+Déléguer aux sous-agents de `.claude/agents/` (règles de choix, enchaînements types et règles transverses : `.claude/models.md` ; en cas de doute entre deux niveaux, prendre le plus élevé).
 
 Toute modification de code se termine par un passage de `verificateur`.
 
