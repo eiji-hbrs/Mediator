@@ -4,11 +4,11 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-03 10:55** — Branche `feature/04-modele-donnees`. Étape 4 faite et vérifiée OK, **rien de commité**.
-  - Étapes 1 à 3 fusionnées dans `main` et poussées (`956eb4a`, puis `0cc2672` qui retire `assets/vendor/` du suivi).
-  - Étape 4 : ADR 0001 acceptée, `docs/architecture/database-schema.md`, enums `OrderStatus`/`InstrumentFamily`, entités `User`, `Product`, `Order` (table `customer_order`), `OrderItem`, embarquable `ShippingAddress`, repositories, migration unique `Version20261203093730` appliquée (`down()` testé). Voir `documentation-dev/2026-12-03_10-55_Modele-de-donnees.md`.
-  - Base `app` : 4 tables + `doctrine_migration_versions`, vides (pas encore de fixtures).
-  - Prochaine étape : committer l'étape 4 (sans `.claude/settings.local.json`), puis étape 5 (factories et données de démo, agent `testeur`). Ne rien lancer sans demande explicite de l'utilisateur.
+- **2026-12-03 11:15** — Branche `feature/04-modele-donnees` (contenu de départ identique à `main`). Étape 5 faite et vérifiée OK, **rien de commité** (créer `feature/05-donnees-demo` avant de committer).
+  - Étapes 1 à 4 dans `main` (local et `origin`, `0882698` = PR #1 de l'étape 4).
+  - Étape 5 : factories `UserFactory`/`ProductFactory`, `AppStory` (12 utilisateurs dont `admin@example.test` / `client@example.test`, mot de passe `password` ; 36 produits sur les 7 familles ; aucune commande), images sources dans `fixtures/images/` copiées vers `public/uploads/products/`, test `tests/Story/AppStoryTest.php` (4 tests). Voir `documentation-dev/2026-12-03_11-15_Donnees-de-demo.md`.
+  - Base `app` chargée par `doctrine:fixtures:load -n` ; base `app_test` créée à la main (droits root, non reproductible après `down -v`).
+  - Prochaine étape : committer l'étape 5, puis étape 6 (catalogue public, `dev-symfony`). Ne rien lancer sans demande explicite de l'utilisateur.
 
 ## À faire
 
@@ -19,7 +19,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, `ux-twig-component`, `ux-live-component`, `workflow`, fixtures + Foundry) — agent `dev-symfony` (2026-12-03)
 - [x] Pousser `feature/03-DevOps-Install-Docker`, la fusionner dans `main` (étapes 1 à 3) et retirer `assets/vendor/` du suivi (2026-12-03)
 - [x] Étape 4 : modèle de données (ADR 0001, entités, migration initiale) — `architecte`, `dev-symfony`, `migrations`, `verificateur` OK (2026-12-03)
-- [ ] Étape 5 : décider du sort des squelettes vides `src/DataFixtures/AppFixtures.php` et `src/Story/AppStory.php`
+- [x] Étape 5 : données de démo (factories, `AppStory`, images, premier test) — `testeur`, `verificateur` OK (2026-12-03)
+- [ ] Rendre la base de test reproductible : script d'init MariaDB (`docker/`) qui crée `app_test` et donne les droits à `app` — agent `devops`
 - [ ] Tests à écrire (`testeur`) : total de `Order`, snapshot `OrderItem`, `addItem()` refusé hors `cart`, enum ↔ places du workflow, unicité de l'email, seul le workflow appelle `setWorkflowMarking()`
 - [ ] Ajouter `.claude/settings.local.json` à `.gitignore` (à valider)
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
