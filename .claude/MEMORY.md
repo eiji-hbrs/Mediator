@@ -4,12 +4,11 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-03 12:10** — Branche `feature/06-catalogue`. Étape 6 terminée et vérifiée OK.
-  - Étapes 1 à 6 dans `main` sur GitHub (`e9a3d82` = PR #3 de l'étape 6) ; `main` local encore sur `9948c44` (à avancer).
-  - Étape 6 : catalogue public (`/` filtré par `?famille=` et paginé, `/produit/{uuid}/{slug}` avec 301), marque et sous-type (ADR 0002, enum `InstrumentType`, migration `Version20261203104808`) d'après `Projet  Mediator (TI Mika).txt` (fichier de l'utilisateur, source de vérité des sous-types et marques). Voir les fiches `2026-12-03_12-02` et `2026-12-03_12-10`.
-  - Après la PR #3 : harpe chromatique Camac ajoutée (`6032551`, poussé, **pas encore fusionné** dans `main`) → `AppStory` : 38 produits, tous les couples marque × sous-type du fichier représentés. PHPUnit : 30 tests.
-  - À confirmer : les noms « Aurore » (Camac) et « Mélusine » (Dusty Strings) ne sont-ils pas des modèles réels ?
-  - Prochaine étape : committer la fiche 12-10 et `MEMORY.md`, ouvrir et fusionner la PR `feature/06-catalogue` → `main`, puis étape 7 (authentification, `dev-symfony` → `auditeur-securite`). Ne rien lancer sans demande explicite de l'utilisateur.
+- **2026-12-03 12:16** — Branche `feature/06-catalogue` (contenu identique à `main`). Étapes 1 à 6 terminées, vérifiées, commitées et fusionnées.
+  - `main` = `aa669aa` (PR #4) en local et sur GitHub. Historique des PR : #1 étape 4, #2 étape 5, #3 étape 6, #4 harpe chromatique Camac + fiche 12-10.
+  - Étape 6 : catalogue public (`/` filtré par `?famille=` et paginé, `/produit/{uuid}/{slug}` avec 301), marque et sous-type (ADR 0002, enum `InstrumentType`, migrations `Version20261203093730` et `Version20261203104808`) d'après `Projet  Mediator (TI Mika).txt` (fichier de l'utilisateur, source de vérité des sous-types et marques). `AppStory` : 38 produits, tous les couples marque × sous-type du fichier représentés (testé). PHPUnit : 30 tests, 523 assertions. Voir les fiches `2026-12-03_12-02` et `2026-12-03_12-10`.
+  - À confirmer par l'utilisateur : les noms « Aurore » (Camac) et « Mélusine » (Dusty Strings) ne sont-ils pas des modèles réels ?
+  - Prochaine étape : étape 7 (authentification, `dev-symfony` → `auditeur-securite`) sur une branche dédiée depuis `main` (ex. `feature/07-authentification`). Ne rien lancer sans demande explicite de l'utilisateur.
 
 ## À faire
 
