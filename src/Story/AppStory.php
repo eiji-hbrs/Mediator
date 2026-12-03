@@ -33,7 +33,7 @@ final class AppStory extends Story
     public const ADMIN_EMAIL = 'admin@example.test';
     public const CLIENT_EMAIL = 'client@example.test';
     public const NB_CLIENTS_ALEATOIRES = 10;
-    public const NB_PRODUITS = 37;
+    public const NB_PRODUITS = 38;
 
     /**
      * Catalogue : [sous-type, marque, nom, description, prix en centimes, stock, variante d'image (1, 2 ou null), actif].
@@ -94,6 +94,7 @@ final class AppStory extends Story
             [T::HarpeCeltique, 'Dusty Strings', 'Harpe celtique Écume 36 cordes', 'Harpe en noyer de 36 cordes, leviers, table en épicéa, hauteur de 140 cm. Cordes en nylon et boyau.', 189000, 2, 2, true],
             [T::HarpeCeltique, 'Dusty Strings', 'Harpe de voyage Mélusine 19 cordes', 'Petite harpe celtique en bouleau de 19 cordes à leviers, légère (3,5 kg), housse et sangle incluses.', 39000, 9, 1, true],
             [T::HarpeChromatique, 'Pleyel', 'Harpe chromatique Arc-en-ciel 66 cordes', 'Harpe chromatique à cordes croisées, une corde par demi-ton, sans pédales ni leviers. Table en épicéa, 66 cordes, hauteur de 160 cm.', 295000, 1, 1, true],
+            [T::HarpeChromatique, 'Camac', 'Harpe chromatique Aurore Boréale 72 cordes', "Harpe chromatique à double rang de cordes croisées, 72 cordes accordées au demi-ton, sans pédales ni leviers. Caisse en érable, table en épicéa, hauteur de 165 cm. Livraison par transporteur spécialisé.", 342000, 2, 2, true],
         ];
     }
 

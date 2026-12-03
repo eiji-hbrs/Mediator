@@ -47,7 +47,11 @@ final class AppStoryTest extends KernelTestCase
     {
         AppStory::load();
 
-        self::assertSame(37, ProductFactory::repository()->count(), 'Le catalogue de démo doit contenir 37 produits.');
+        self::assertSame(
+            AppStory::NB_PRODUITS,
+            ProductFactory::repository()->count(),
+            sprintf('Le catalogue de démo doit contenir %d produits.', AppStory::NB_PRODUITS),
+        );
 
         foreach (InstrumentFamily::cases() as $famille) {
             self::assertGreaterThan(
@@ -110,6 +114,48 @@ final class AppStoryTest extends KernelTestCase
 
         foreach (array_keys($attendues) as $marque) {
             self::assertArrayHasKey($marque, $utilisees, sprintf('La marque « %s » n\'est utilisée par aucun produit.', $marque));
+        }
+    }
+
+    /**
+     * Le fichier projet liste les marques par famille (lyres, ukulélés, luths) ou par sous-type
+     * (guitares, basse, harpes) : on vérifie chaque couple au niveau où le fichier le définit.
+     */
+    public function testChaqueCoupleSousTypeMarqueEstRepresente(): void
+    {
+        AppStory::load();
+
+        $parFamille = [];
+        $parType = [];
+        foreach (ProductFactory::repository()->findAll() as $produit) {
+            $type = $produit->getInstrumentType();
+            self::assertNotNull($type, sprintf('« %s » n\'a pas de sous-type.', $produit->getName()));
+            $parFamille[$type->family()->value.'|'.$produit->getBrand()] = true;
+            $parType[$type->value.'|'.$produit->getBrand()] = true;
+        }
+
+        foreach (InstrumentFamily::cases() as $famille) {
+            $types = array_filter(InstrumentType::cases(), static fn (InstrumentType $t): bool => $t->family() === $famille);
+            $listes = array_map(static fn (InstrumentType $t): array => ProductFactory::brandsFor($t), $types);
+            $marquesIdentiques = 1 === count(array_unique(array_map('serialize', $listes)));
+
+            foreach ($types as $type) {
+                foreach (ProductFactory::brandsFor($type) as $marque) {
+                    if ($marquesIdentiques) {
+                        self::assertArrayHasKey(
+                            $famille->value.'|'.$marque,
+                            $parFamille,
+                            sprintf('Aucun produit pour le couple famille « %s » × « %s ».', $famille->label(), $marque),
+                        );
+                    } else {
+                        self::assertArrayHasKey(
+                            $type->value.'|'.$marque,
+                            $parType,
+                            sprintf('Aucun produit pour le couple « %s » × « %s ».', $type->label(), $marque),
+                        );
+                    }
+                }
+            }
         }
     }
 
