@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ famille ? famille.label : 'Catalogue' }}{% endblock %}
+
+{% block body %}
+    <h1>{{ famille ? famille.label : 'Tous nos instruments' }}</h1>
+    <p class="muted">{{ page.total }} produit{{ page.total > 1 ? 's' : '' }}</p>
+
+    {% if page.items is empty %}
+        <p class="empty">Aucun produit ne correspond à votre sélection pour le moment.</p>
+    {% else %}
+        <div class="grid">
+            {% for product in page.items %}
+                {{ include('catalog/_card.html.twig', {product: product}) }}
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% if page.pages > 1 %}
+        <nav class="pagination" aria-label="Pagination">
+            {% if page.hasPrevious %}
+                <a rel="prev" href="{{ path('app_catalog', {famille: famille ? famille.value : null, page: page.page - 1}) }}">&larr; Précédent</a>
+            {% endif %}
+            <span>Page {{ page.page }} sur {{ page.pages }}</span>
+            {% if page.hasNext %}
+                <a rel="next" href="{{ path('app_catalog', {famille: famille ? famille.value : null, page: page.page + 1}) }}">Suivant &rarr;</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

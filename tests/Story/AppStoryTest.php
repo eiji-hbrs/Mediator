@@ -8,6 +8,7 @@ use App\Entity\Order;
 use App\Entity\Product;
 use App\Entity\User;
 use App\Enum\InstrumentFamily;
+use App\Enum\InstrumentType;
 use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
 use App\Story\AppStory;
@@ -46,9 +47,7 @@ final class AppStoryTest extends KernelTestCase
     {
         AppStory::load();
 
-        $total = ProductFactory::repository()->count();
-        self::assertGreaterThanOrEqual(30, $total, 'Le catalogue doit contenir au moins 30 produits.');
-        self::assertLessThanOrEqual(40, $total, 'Le catalogue ne doit pas dépasser 40 produits.');
+        self::assertSame(37, ProductFactory::repository()->count(), 'Le catalogue de démo doit contenir 37 produits.');
 
         foreach (InstrumentFamily::cases() as $famille) {
             self::assertGreaterThan(
@@ -61,6 +60,57 @@ final class AppStoryTest extends KernelTestCase
         self::assertGreaterThan(0, ProductFactory::repository()->count(['stock' => 0]), 'Il faut au moins un produit en rupture.');
         self::assertGreaterThan(0, ProductFactory::repository()->count(['isActive' => false]), 'Il faut au moins un produit inactif.');
         self::assertGreaterThan(0, ProductFactory::repository()->count(['imageFilename' => null]), 'Il faut au moins un produit sans image.');
+    }
+
+    public function testChaqueSousTypeADesProduits(): void
+    {
+        AppStory::load();
+
+        foreach (InstrumentType::cases() as $type) {
+            self::assertGreaterThan(
+                0,
+                ProductFactory::repository()->count(['instrumentType' => $type]),
+                sprintf('Aucun produit pour le sous-type « %s ».', $type->label()),
+            );
+        }
+    }
+
+    public function testFamilleEtMarqueSontCoherentesAvecLeSousType(): void
+    {
+        AppStory::load();
+
+        foreach (ProductFactory::repository()->findAll() as $produit) {
+            self::assertInstanceOf(Product::class, $produit);
+            $type = $produit->getInstrumentType();
+            self::assertNotNull($type, sprintf('« %s » n\'a pas de sous-type.', $produit->getName()));
+            self::assertSame($type->family(), $produit->getInstrumentFamily(), sprintf('Famille incohérente pour « %s ».', $produit->getName()));
+            self::assertContains(
+                $produit->getBrand(),
+                ProductFactory::brandsFor($type),
+                sprintf('La marque « %s » n\'est pas prévue pour « %s ».', $produit->getBrand(), $type->label()),
+            );
+            self::assertNotSame('À renseigner', $produit->getBrand(), sprintf('« %s » a une marque non renseignée.', $produit->getName()));
+        }
+    }
+
+    public function testToutesLesMarquesDuFichierSontUtilisees(): void
+    {
+        AppStory::load();
+
+        $attendues = [];
+        foreach (InstrumentType::cases() as $type) {
+            foreach (ProductFactory::brandsFor($type) as $marque) {
+                $attendues[$marque] = true;
+            }
+        }
+        $utilisees = [];
+        foreach (ProductFactory::repository()->findAll() as $produit) {
+            $utilisees[$produit->getBrand()] = true;
+        }
+
+        foreach (array_keys($attendues) as $marque) {
+            self::assertArrayHasKey($marque, $utilisees, sprintf('La marque « %s » n\'est utilisée par aucun produit.', $marque));
+        }
     }
 
     public function testLesImagesReferenceesExistentSurLeDisque(): void

@@ -31,6 +31,12 @@ enum InstrumentFamily: string
         };
     }
 
+    /** Vrai si la famille compte plusieurs sous-types (faux pour les trois guitares). */
+    public function hasSubtypes(): bool
+    {
+        return count(InstrumentType::forFamily($this)) > 1;
+    }
+
     /** Regroupement de navigation (sans hiérarchie en base). */
     public function group(): string
     {
