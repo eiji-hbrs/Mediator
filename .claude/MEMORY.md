@@ -4,12 +4,11 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-03 12:10** — Branche `feature/06-catalogue`. Étape 6 terminée et vérifiée OK.
-  - Étapes 1 à 6 dans `main` sur GitHub (`e9a3d82` = PR #3 de l'étape 6) ; `main` local encore sur `9948c44` (à avancer).
-  - Étape 6 : catalogue public (`/` filtré par `?famille=` et paginé, `/produit/{uuid}/{slug}` avec 301), marque et sous-type (ADR 0002, enum `InstrumentType`, migration `Version20261203104808`) d'après `Projet  Mediator (TI Mika).txt` (fichier de l'utilisateur, source de vérité des sous-types et marques). Voir les fiches `2026-12-03_12-02` et `2026-12-03_12-10`.
-  - Après la PR #3 : harpe chromatique Camac ajoutée (`6032551`, poussé, **pas encore fusionné** dans `main`) → `AppStory` : 38 produits, tous les couples marque × sous-type du fichier représentés. PHPUnit : 30 tests.
-  - À confirmer : les noms « Aurore » (Camac) et « Mélusine » (Dusty Strings) ne sont-ils pas des modèles réels ?
-  - Prochaine étape : committer la fiche 12-10 et `MEMORY.md`, ouvrir et fusionner la PR `feature/06-catalogue` → `main`, puis étape 7 (authentification, `dev-symfony` → `auditeur-securite`). Ne rien lancer sans demande explicite de l'utilisateur.
+- **2026-12-08 13:28** — Branche `main` (modifs non committées, à déplacer sur une branche, par ex. `feature/base-de-test`).
+  - Étapes 1 à 6 dans `main` (`aa669aa` = PR #4, harpe chromatique Camac comprise ; 38 produits, 30 tests PHPUnit).
+  - Base de test reproductible : `docker/mariadb/docker-entrypoint-initdb.d/01-test-database.sh` + montage dans `compose.yaml`, exécuté sur le volume existant, `verificateur` OK. Fiche `2026-12-08_13-28`.
+  - Noms de modèles (« Aurore », « Mélusine »…) : vrais selon l'utilisateur, **conservés tels quels** (décision du 2026-12-08).
+  - Prochaine étape : committer/PR la base de test, puis étape 7 (authentification, `dev-symfony` → `auditeur-securite`). Ne rien lancer sans demande explicite de l'utilisateur.
 
 ## À faire
 
@@ -23,7 +22,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Étape 5 : données de démo (factories, `AppStory`, images, premier test) — `testeur`, `verificateur` OK (2026-12-03)
 - [x] Étape 6 : catalogue public + marque et sous-type (ADR 0002) d'après `Projet  Mediator (TI Mika).txt` — `dev-symfony`, `architecte`, `migrations`, `testeur`, `verificateur` OK (2026-12-03)
 - [ ] Copier la marque dans le snapshot `OrderItem` ? — à trancher à l'étape 9 (ADR 0002)
-- [ ] Rendre la base de test reproductible : script d'init MariaDB (`docker/`) qui crée `app_test` et donne les droits à `app` — agent `devops`
+- [x] Rendre la base de test reproductible : script d'init MariaDB (`docker/mariadb/`) qui crée `app_test` et donne les droits à `app` — agent `devops` (2026-12-08)
 - [ ] Tests à écrire (`testeur`) : total de `Order`, snapshot `OrderItem`, `addItem()` refusé hors `cart`, enum ↔ places du workflow, unicité de l'email, seul le workflow appelle `setWorkflowMarking()`
 - [ ] Ajouter `.claude/settings.local.json` à `.gitignore` (à valider)
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
@@ -37,7 +36,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Famille d'instruments : **instruments à corde pincée** — lyre, ukulélé, luth, guitare (classique, électrique, basse), harpe (source : `README.md`, commit `e512d7b`).
 - Public cible : passionnés de musique et connaisseurs (source : `README.md`).
 - Langues de la future traduction : anglais, néerlandais, espagnol (source : `README.md`).
-- Marque et sous-type (ADR 0002) : `Product::brand` texte `VARCHAR(80)` non nul (casse conservée, pas d'entité `Brand`) ; enum `InstrumentType` (16 cas, `family()`, un cas unique par famille de guitare), colonne `instrument_type` non nulle ; `instrument_family` conservée, écrite par `setInstrumentType()`, cohérence par `Assert\Callback` ; marques réelles, modèles inventés (2026-12-03).
+- Marque et sous-type (ADR 0002) : `Product::brand` texte `VARCHAR(80)` non nul (casse conservée, pas d'entité `Brand`) ; enum `InstrumentType` (16 cas, `family()`, un cas unique par famille de guitare), colonne `instrument_type` non nulle ; `instrument_family` conservée, écrite par `setInstrumentType()`, cohérence par `Assert\Callback` ; marques réelles, modèles inventés (2026-12-03). Noms de modèles actuels d'`AppStory` (« Aurore », « Mélusine »…) validés et conservés par l'utilisateur (2026-12-08).
 - Modèle de données (ADR 0001, `docs/architecture/database-schema.md`) : UUIDv7 affecté au constructeur pour toutes les entités (BINARY(16) sur MariaDB 11.4) ; montants `int` unsigned en centimes ; `OrderItem` readOnly (snapshot) ; table `customer_order` ; statut écrit seulement par le workflow via `setWorkflowMarking()` (pas de `setStatus()`) ; stock par UPDATE atomique conditionnel dans la transaction de `pay` + `#[ORM\Version]` sur `Order` (2026-12-03).
 - Options du modèle validées (ADR 0001, 2026-12-03) : Q1 enum `InstrumentFamily` (pas d'entité `Category`) ; Q2 adresse `ShippingAddress` embarquée dans `Order` ; Q3 URL `/produit/{uuid}/{slug}` (slug décoratif, 301) ; Q4 référence `CMD-AAAAMMJJ-XXXXXX` ; Q5 Vich `delete_on_update`/`delete_on_remove` à false ; Q6 prix TTC sans TVA ventilée ; Q7 compte obligatoire pour commander.
 
