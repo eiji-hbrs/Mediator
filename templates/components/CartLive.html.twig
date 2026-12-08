@@ -50,8 +50,12 @@
         <div class="cart-summary">
             <p class="cart-subtotal">Sous-total ({{ this.itemCount }} article{{ this.itemCount > 1 ? 's' : '' }}) :
                 <strong>{{ this.subtotalInCents|price }}</strong></p>
-            <p class="muted">Prix TTC. Frais de livraison non inclus.</p>
-            <button type="button" class="btn btn-link" data-action="live#action" data-live-action-param="clear">Vider le panier</button>
+            <p class="cart-shipping">Livraison : <strong>{{ this.shippingInCents|price }}</strong></p>
+            <p class="cart-total">Total : <strong>{{ this.totalInCents|price }}</strong> <span class="muted">TTC</span></p>
+            <p>
+                <button type="button" class="btn btn-link" data-action="live#action" data-live-action-param="clear">Vider le panier</button>
+                <a class="btn" href="{{ path('app_checkout') }}">Passer commande</a>
+            </p>
         </div>
     {% endif %}
 </div>

@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commande {{ order.reference }}{% endblock %}
+
+{% block body %}
+    <h1>Commande {{ order.reference }}</h1>
+    <p>Passée le {{ order.createdAt|date('d/m/Y à H:i') }} — statut : <strong>{{ order.status.label }}</strong></p>
+
+    <table class="cart-table">
+        <thead>
+            <tr>
+                <th scope="col">Produit</th>
+                <th scope="col">Prix unitaire</th>
+                <th scope="col">Quantité</th>
+                <th scope="col">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items %}
+                <tr>
+                    <th scope="row">{{ item.productName }} <span class="muted">{{ item.productBrand }}</span></th>
+                    <td>{{ item.unitPriceInCents|price }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.lineTotalInCents|price }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="cart-summary">
+        <p>Sous-total : <strong>{{ order.subtotalInCents|price }}</strong></p>
+        <p class="cart-shipping">Livraison : <strong>{{ order.shippingInCents|price }}</strong></p>
+        <p class="cart-total">Total : <strong>{{ order.totalInCents|price }}</strong> <span class="muted">TTC</span></p>
+    </div>
+
+    <h2>Adresse de livraison</h2>
+    {% set address = order.shippingAddress %}
+    <address>
+        {{ address.fullName }}<br>
+        {{ address.street }}<br>
+        {% if address.streetComplement %}{{ address.streetComplement }}<br>{% endif %}
+        {{ address.postalCode }} {{ address.city }}<br>
+        {{ address.countryCode|country_name }}
+    </address>
+
+    {% if order.status.value == 'pending_payment' %}
+        <p class="muted">Cette commande est en attente de paiement.</p>
+    {% endif %}
+
+    <p><a href="{{ path('app_orders') }}">Retour à mes commandes</a></p>
+{% endblock %}

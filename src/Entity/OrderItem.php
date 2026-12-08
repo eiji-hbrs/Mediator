@@ -33,6 +33,10 @@ final class OrderItem
     #[ORM\Column(length: 150)]
     private string $productName;
 
+    /** Marque copiée au moment de l'achat (ADR 0003, D4). */
+    #[ORM\Column(length: 80)]
+    private string $productBrand;
+
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $productImage;
 
@@ -52,12 +56,13 @@ final class OrderItem
         $this->order = $order;
         $this->product = $product;
         $this->productName = $product->getName();
+        $this->productBrand = $product->getBrand();
         $this->productImage = $product->getImageFilename();
         $this->unitPriceInCents = $product->getPriceInCents();
         $this->quantity = $quantity;
     }
 
-    /** Copie le nom, l'image et le prix du produit au moment de l'achat. */
+    /** Copie le nom, la marque, l'image et le prix du produit au moment de l'achat. */
     public static function fromProduct(Order $order, Product $product, int $quantity): self
     {
         return new self($order, $product, $quantity);
@@ -81,6 +86,11 @@ final class OrderItem
     public function getProductName(): string
     {
         return $this->productName;
+    }
+
+    public function getProductBrand(): string
+    {
+        return $this->productBrand;
     }
 
     public function getProductImage(): ?string

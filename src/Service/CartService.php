@@ -126,6 +126,21 @@ final class CartService
         return array_sum(array_map(static fn (CartLine $line): int => $line->totalInCents, $this->getItems()));
     }
 
+    /**
+     * Empreinte SHA-256 du contenu du panier (liste triée « uuid:quantité:prix unitaire en centimes »).
+     * Sert à vérifier que le client valide bien ce qu'il a vu au récapitulatif (ADR 0003, D3).
+     */
+    public function fingerprint(): string
+    {
+        $parts = array_map(
+            static fn (CartLine $line): string => \sprintf('%s:%d:%d', $line->product->getId()->toRfc4122(), $line->quantity, $line->product->getPriceInCents()),
+            $this->getItems(),
+        );
+        sort($parts);
+
+        return hash('sha256', implode('|', $parts));
+    }
+
     public static function maxQuantityFor(Product $product): int
     {
         return $product->isActive() ? min(self::MAX_QUANTITY_PER_LINE, $product->getStock()) : 0;
