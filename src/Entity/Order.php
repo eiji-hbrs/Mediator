@@ -47,7 +47,11 @@ class Order
     #[ORM\OneToMany(mappedBy: 'order', targetEntity: OrderItem::class, cascade: ['persist'])]
     private Collection $items;
 
-    /** Total TTC en centimes, calculé à partir des lignes. */
+    /** Frais de livraison forfaitaires TTC en centimes, figés à la création de la commande. */
+    #[ORM\Column(options: ['unsigned' => true])]
+    private int $shippingInCents;
+
+    /** Total TTC en centimes : somme des lignes + frais de livraison. */
     #[ORM\Column(options: ['unsigned' => true])]
     private int $totalInCents = 0;
 
@@ -75,8 +79,14 @@ class Order
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $updatedAt;
 
-    public function __construct(User $customer, ShippingAddress $shippingAddress)
+    public function __construct(User $customer, ShippingAddress $shippingAddress, int $shippingInCents = 0)
     {
+        if ($shippingInCents < 0) {
+            throw new \InvalidArgumentException('Les frais de livraison ne peuvent pas être négatifs.');
+        }
+
+        $this->shippingInCents = $shippingInCents;
+        $this->totalInCents = $shippingInCents;
         $this->id = Uuid::v7();
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = $this->createdAt;
@@ -169,11 +179,22 @@ class Order
 
     private function recalculateTotal(): void
     {
-        $total = 0;
+        $total = $this->shippingInCents;
         foreach ($this->items as $item) {
             $total += $item->getLineTotalInCents();
         }
         $this->totalInCents = $total;
+    }
+
+    public function getShippingInCents(): int
+    {
+        return $this->shippingInCents;
+    }
+
+    /** Somme des lignes, hors livraison. */
+    public function getSubtotalInCents(): int
+    {
+        return $this->totalInCents - $this->shippingInCents;
     }
 
     public function getTotalInCents(): int

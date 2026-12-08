@@ -7,6 +7,7 @@ namespace App\Twig\Components;
 use App\Dto\CartLine;
 use App\Exception\CartException;
 use App\Service\CartService;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Uid\Uuid;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
@@ -34,8 +35,22 @@ final class CartLiveComponent
     #[LiveProp]
     public ?string $message = null;
 
-    public function __construct(private readonly CartService $cart)
+    public function __construct(
+        private readonly CartService $cart,
+        #[Autowire('%app.shipping_flat_fee_in_cents%')]
+        private readonly int $shippingFlatFeeInCents,
+    ) {
+    }
+
+    /** Frais de livraison forfaitaires (appliqués à toute commande non vide). */
+    public function getShippingInCents(): int
     {
+        return $this->shippingFlatFeeInCents;
+    }
+
+    public function getTotalInCents(): int
+    {
+        return $this->cart->getSubtotalInCents() + $this->shippingFlatFeeInCents;
     }
 
     /** @return list<CartLine> */

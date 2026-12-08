@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>{% block title %}Maison Cordes Pincées{% endblock %} — Maison Cordes Pincées</title>
+        <title>{% block title %}{{ site_name }}{% endblock %} — {{ site_name }}</title>
         <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>♪</text></svg>">
         {% block stylesheets %}{% endblock %}
 
@@ -16,7 +16,7 @@
 
         <header class="site-header">
             <div class="container header-inner">
-                <a class="brand" href="{{ path('app_catalog') }}">Maison Cordes Pincées</a>
+                <a class="brand" href="{{ path('app_catalog') }}">{{ site_name }}</a>
                 <nav class="main-nav" aria-label="Familles d'instruments">
                     <ul>
                         <li><a href="{{ path('app_catalog') }}"{% if app.current_route == 'app_catalog' and app.request.query.get('famille') is empty %} aria-current="page"{% endif %}>Tous</a></li>
@@ -51,7 +51,7 @@
 
         <footer class="site-footer">
             <div class="container">
-                <p>Maison Cordes Pincées — lyres, ukulélés, luths, guitares et harpes.</p>
+                <p>{{ site_name }} — lyres, ukulélés, luths, guitares et harpes.</p>
                 <p class="muted">Boutique de démonstration : aucun paiement réel n'est effectué.</p>
             </div>
         </footer>

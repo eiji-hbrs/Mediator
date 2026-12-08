@@ -109,6 +109,38 @@ final class CartComponentsTest extends WebTestCase
         self::assertStringContainsString('Votre panier est vide', (string) $panier->render());
     }
 
+    public function testLePanierAfficheLaLivraisonLeTotalEtLeBoutonPasserCommande(): void
+    {
+        $client = self::createClient();
+        $produit = $this->produit(prix: 12050);
+        $id = $produit->getId()->toRfc4122();
+        $this->createLiveComponent('AddToCartButton', ['productId' => $id], $client)->call('add');
+
+        $panier = $this->createLiveComponent('CartLive', [], $client);
+        $rendu = (string) $panier->render();
+
+        self::assertStringContainsString('Livraison', $rendu);
+        self::assertStringContainsString('9,90', $rendu);
+        // Total = sous-total (120,50) + livraison (9,90) = 130,40.
+        self::assertStringContainsString('130,40', $rendu);
+        self::assertStringContainsString('Passer commande', $rendu);
+
+        $panier->call('increment', ['id' => $id]);
+        // 2 x 120,50 + 9,90 = 250,90.
+        self::assertStringContainsString('250,90', (string) $panier->render());
+    }
+
+    public function testLeBoutonPasserCommandeEstAbsentQuandLePanierEstVide(): void
+    {
+        $client = self::createClient();
+
+        $rendu = (string) $this->createLiveComponent('CartLive', [], $client)->render();
+
+        self::assertStringContainsString('Votre panier est vide', $rendu);
+        self::assertStringNotContainsString('Passer commande', $rendu);
+        self::assertStringNotContainsString('Livraison', $rendu);
+    }
+
     public function testUnProduitEnRuptureAfficheUnMessage(): void
     {
         $client = self::createClient();

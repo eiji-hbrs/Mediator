@@ -1,6 +1,10 @@
 twig:
     file_name_pattern: '*.twig'
+    globals:
+        # Nom du site, affiché dans le titre, l'en-tête et le pied de page (et les futurs emails).
+        site_name: 'Mediator'
 
 when@test:
     twig:
         strict_variables: true
+
