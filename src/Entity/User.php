@@ -116,6 +116,23 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
+    /**
+     * Données mises en session : le hash du mot de passe est remplacé par son
+     * empreinte CRC32C (prise en charge par Symfony depuis 7.3), pour qu'aucun
+     * hash exploitable hors ligne ne soit écrit dans le stockage des sessions.
+     * Un changement de mot de passe invalide tout de même les sessions ouvertes.
+     *
+     * @return array<string, mixed>
+     */
+    public function __serialize(): array
+    {
+        $data = (array) $this;
+        $data["\0".self::class."\0password"] = hash('crc32c', $this->password);
+
+        return $data;
+    }
+
+    #[\Deprecated]
     public function eraseCredentials(): void
     {
         // Aucun mot de passe en clair n'est conservé dans l'entité.

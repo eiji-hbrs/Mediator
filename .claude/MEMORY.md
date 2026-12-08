@@ -4,11 +4,11 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-08 13:28** — Branche `main` (modifs non committées, à déplacer sur une branche, par ex. `feature/base-de-test`).
-  - Étapes 1 à 6 dans `main` (`aa669aa` = PR #4, harpe chromatique Camac comprise ; 38 produits, 30 tests PHPUnit).
-  - Base de test reproductible : `docker/mariadb/docker-entrypoint-initdb.d/01-test-database.sh` + montage dans `compose.yaml`, exécuté sur le volume existant, `verificateur` OK. Fiche `2026-12-08_13-28`.
-  - Noms de modèles (« Aurore », « Mélusine »…) : vrais selon l'utilisateur, **conservés tels quels** (décision du 2026-12-08).
-  - Prochaine étape : committer/PR la base de test, puis étape 7 (authentification, `dev-symfony` → `auditeur-securite`). Ne rien lancer sans demande explicite de l'utilisateur.
+- **2026-12-08 14:07** — Branche `feature/07-authentification` (non committée). Étape 7 terminée, auditée, corrigée et vérifiée OK.
+  - `main` = `8b01378` (PR #5 : base de test reproductible). Étapes 1 à 6 + base de test fusionnées.
+  - Étape 7 : `/connexion`, `/deconnexion`, `/inscription`, `/compte` ; `login_throttling` (5 / 15 min) ; `User::__serialize()` ; locale `fr`. PHPUnit : 46 tests. Fiche `2026-12-08_14-07`.
+  - Démo : `admin@example.test` / `client@example.test`, mot de passe `password` (dev/test uniquement).
+  - Prochaine étape : committer et fusionner `feature/07-authentification`, puis étape 8 (panier Live). Ne rien lancer sans demande explicite de l'utilisateur.
 
 ## À faire
 
@@ -23,6 +23,11 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Étape 6 : catalogue public + marque et sous-type (ADR 0002) d'après `Projet  Mediator (TI Mika).txt` — `dev-symfony`, `architecte`, `migrations`, `testeur`, `verificateur` OK (2026-12-03)
 - [ ] Copier la marque dans le snapshot `OrderItem` ? — à trancher à l'étape 9 (ADR 0002)
 - [x] Rendre la base de test reproductible : script d'init MariaDB (`docker/mariadb/`) qui crée `app_test` et donne les droits à `app` — agent `devops` (2026-12-08)
+- [x] Étape 7 : authentification + audit `auditeur-securite` + corrections M1/B3/I4/I5 — `verificateur` OK (2026-12-08)
+- [ ] Audit étape 7, reporté : B2 mots de passe compromis (`NotCompromisedPassword(skipOnError)`), B4 inscriptions simultanées (500), B5 vérification d'email, B6 ports Docker sur 127.0.0.1, I1 déconnexion en POST
+- [ ] Préprod (audit étape 7) : cookies `secure`/`samesite`, `trusted_proxies`/`trusted_hosts`, `APP_SECRET` propre, en-têtes nginx (HSTS, CSP…)
+- [ ] Remplacer le test `/admin` (règle `access_map`) par un vrai test 403/200 quand EasyAdmin sera installé ; `#[IsGranted('ROLE_ADMIN')]` sur le Dashboard
+- [ ] Étape 9 : contrôle d'accès des commandes (voter, pas d'IDOR)
 - [ ] Tests à écrire (`testeur`) : total de `Order`, snapshot `OrderItem`, `addItem()` refusé hors `cart`, enum ↔ places du workflow, unicité de l'email, seul le workflow appelle `setWorkflowMarking()`
 - [ ] Ajouter `.claude/settings.local.json` à `.gitignore` (à valider)
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
@@ -37,6 +42,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Public cible : passionnés de musique et connaisseurs (source : `README.md`).
 - Langues de la future traduction : anglais, néerlandais, espagnol (source : `README.md`).
 - Marque et sous-type (ADR 0002) : `Product::brand` texte `VARCHAR(80)` non nul (casse conservée, pas d'entité `Brand`) ; enum `InstrumentType` (16 cas, `family()`, un cas unique par famille de guitare), colonne `instrument_type` non nulle ; `instrument_family` conservée, écrite par `setInstrumentType()`, cohérence par `Assert\Callback` ; marques réelles, modèles inventés (2026-12-03). Noms de modèles actuels d'`AppStory` (« Aurore », « Mélusine »…) validés et conservés par l'utilisateur (2026-12-08).
+- Authentification (étape 7) : connexion automatique après inscription, pas de vérification d'email pour l'instant ; énumération des emails par le message d'unicité à l'inscription acceptée pour une boutique de démo (audit B1) ; un seul agent à la fois écrit et lance PHPUnit (des exécutions simultanées vident `app_test`) (2026-12-08).
 - Modèle de données (ADR 0001, `docs/architecture/database-schema.md`) : UUIDv7 affecté au constructeur pour toutes les entités (BINARY(16) sur MariaDB 11.4) ; montants `int` unsigned en centimes ; `OrderItem` readOnly (snapshot) ; table `customer_order` ; statut écrit seulement par le workflow via `setWorkflowMarking()` (pas de `setStatus()`) ; stock par UPDATE atomique conditionnel dans la transaction de `pay` + `#[ORM\Version]` sur `Order` (2026-12-03).
 - Options du modèle validées (ADR 0001, 2026-12-03) : Q1 enum `InstrumentFamily` (pas d'entité `Category`) ; Q2 adresse `ShippingAddress` embarquée dans `Order` ; Q3 URL `/produit/{uuid}/{slug}` (slug décoratif, 301) ; Q4 référence `CMD-AAAAMMJJ-XXXXXX` ; Q5 Vich `delete_on_update`/`delete_on_remove` à false ; Q6 prix TTC sans TVA ventilée ; Q7 compte obligatoire pour commander.
 
