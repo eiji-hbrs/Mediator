@@ -60,6 +60,22 @@ class ProductRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
+    /**
+     * Produits actifs parmi une liste d'UUID, en une seule requête.
+     *
+     * @param list<Uuid> $ids
+     *
+     * @return list<Product>
+     */
+    public function findActiveByIds(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        return $this->findBy(['id' => $ids, 'isActive' => true]);
+    }
+
     private function createActiveQueryBuilder(?InstrumentFamily $famille): QueryBuilder
     {
         $qb = $this->createQueryBuilder('p')->where('p.isActive = true');

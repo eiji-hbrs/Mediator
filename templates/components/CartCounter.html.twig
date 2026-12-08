@@ -1,0 +1,4 @@
+{% set count = this.count %}
+<span {{ attributes }}>
+    <a class="cart-link" href="{{ path('app_cart') }}">Panier <span class="cart-count" aria-label="{{ count }} article{{ count > 1 ? 's' : '' }}">{{ count }}</span></a>
+</span>
