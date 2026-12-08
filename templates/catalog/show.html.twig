@@ -40,8 +40,9 @@
 
             <div class="product-description">{{ product.description|nl2br }}</div>
 
-            {# Emplacement du bouton « Ajouter au panier » (composant Live, étape 8). #}
-            <div class="product-actions" id="add-to-cart"></div>
+            <div class="product-actions" id="add-to-cart">
+                <twig:AddToCartButton productId="{{ product.id.toRfc4122 }}" />
+            </div>
         </div>
     </article>
 {% endblock %}

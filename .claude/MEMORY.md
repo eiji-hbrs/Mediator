@@ -4,11 +4,11 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-08 14:07** — Branche `feature/07-authentification` (non committée). Étape 7 terminée, auditée, corrigée et vérifiée OK.
-  - `main` = `8b01378` (PR #5 : base de test reproductible). Étapes 1 à 6 + base de test fusionnées.
-  - Étape 7 : `/connexion`, `/deconnexion`, `/inscription`, `/compte` ; `login_throttling` (5 / 15 min) ; `User::__serialize()` ; locale `fr`. PHPUnit : 46 tests. Fiche `2026-12-08_14-07`.
+- **2026-12-08 15:00** — Branche locale `feature/07-authentification` (déjà fusionnée, contenu = `main`), changements de l'étape 8 non committés → à déplacer sur `feature/08-panier`. Étape 8 terminée et vérifiée OK.
+  - `main` = `996d6ff` (PR #6 : étape 7). Étapes 1 à 7 + base de test fusionnées.
+  - Étape 8 : `CartService` (session `[uuid => int]`, plafond `min(10, stock)`), composants Live `CartLive`, `AddToCartButton`, `CartCounter` (`cart:updated`), `/panier` (anonymes admis). PHPUnit : 81 tests. Fiche `2026-12-08_15-00`.
   - Démo : `admin@example.test` / `client@example.test`, mot de passe `password` (dev/test uniquement).
-  - Prochaine étape : committer et fusionner `feature/07-authentification`, puis étape 8 (panier Live). Ne rien lancer sans demande explicite de l'utilisateur.
+  - Prochaine étape : committer et fusionner `feature/08-panier`, puis étape 9 (commande + workflow `order_process`). Le mode auto accordé valait pour l'étape 8 seulement : ne rien lancer sans demande explicite de l'utilisateur.
 
 ## À faire
 
@@ -27,6 +27,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [ ] Audit étape 7, reporté : B2 mots de passe compromis (`NotCompromisedPassword(skipOnError)`), B4 inscriptions simultanées (500), B5 vérification d'email, B6 ports Docker sur 127.0.0.1, I1 déconnexion en POST
 - [ ] Préprod (audit étape 7) : cookies `secure`/`samesite`, `trusted_proxies`/`trusted_hosts`, `APP_SECRET` propre, en-têtes nginx (HSTS, CSP…)
 - [ ] Remplacer le test `/admin` (règle `access_map`) par un vrai test 403/200 quand EasyAdmin sera installé ; `#[IsGranted('ROLE_ADMIN')]` sur le Dashboard
+- [x] Étape 8 : panier de session + composants Live — `dev-symfony`, `testeur`, `verificateur` OK (2026-12-08)
+- [ ] Valider le panier dans un vrai navigateur (saisie `data-model` des quantités, compteur d'en-tête) — non couvert par PHPUnit
 - [ ] Étape 9 : contrôle d'accès des commandes (voter, pas d'IDOR)
 - [ ] Tests à écrire (`testeur`) : total de `Order`, snapshot `OrderItem`, `addItem()` refusé hors `cart`, enum ↔ places du workflow, unicité de l'email, seul le workflow appelle `setWorkflowMarking()`
 - [ ] Ajouter `.claude/settings.local.json` à `.gitignore` (à valider)

@@ -1,0 +1,13 @@
+<div {{ attributes.defaults({class: 'add-to-cart'}) }}>
+    {% if this.product is null or this.maxQuantity < 1 %}
+        <p class="muted">Ce produit n'est actuellement pas disponible à l'achat.</p>
+    {% else %}
+        <div class="add-to-cart-form">
+            <label for="qty-{{ this.productId }}">Quantité</label>
+            <input id="qty-{{ this.productId }}" type="number" inputmode="numeric" min="1" max="{{ this.maxQuantity }}"
+                   data-model="quantity">
+            <button type="button" class="btn" data-action="live#action" data-live-action-param="add">Ajouter au panier</button>
+        </div>
+    {% endif %}
+    <p class="add-to-cart-message {{ success ? 'is-success' : 'is-error' }}" role="status" aria-live="polite">{{ message }}</p>
+</div>
