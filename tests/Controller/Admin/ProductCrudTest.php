@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Controller\Admin;
+
+use App\Entity\Product;
+use App\Enum\InstrumentType;
+use App\Factory\ProductFactory;
+use App\Repository\ProductRepository;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Zenstruck\Foundry\Test\Factories;
+use Zenstruck\Foundry\Test\ResetDatabase;
+
+/** CRUD Produit : pas de suppression, famille jamais saisie, prix en centimes. */
+final class ProductCrudTest extends WebTestCase
+{
+    use Factories;
+    use ResetDatabase;
+    use SupportAdminTrait;
+
+    private function creerClient(): KernelBrowser
+    {
+        $client = self::createClient();
+        self::getContainer()->get('cache.login_throttling')->clear();
+
+        return $client;
+    }
+
+    public function testIndexListeLesProduits(): void
+    {
+        $client = $this->creerClient();
+        $this->connecterAdmin($client);
+        $produit = ProductFactory::createOne(['name' => 'Ukulélé de test Corail', 'instrumentType' => InstrumentType::UkuleleSoprano]);
+
+        $client->request('GET', $this->urlAdmin('product', 'index'));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'Ukulélé de test Corail');
+        self::assertStringContainsString($produit->getBrand(), (string) $client->getResponse()->getContent());
+    }
+
+    public function testSuppressionDeProduitIndisponible(): void
+    {
+        $client = $this->creerClient();
+        $this->connecterAdmin($client);
+        $produit = ProductFactory::createOne();
+        $id = $produit->getId()->toRfc4122();
+
+        // Action DELETE désactivée : requête directe refusée, produit conservé.
+        $client->request('POST', $this->urlAdmin('product', 'delete', $id));
+        self::assertResponseStatusCodeSame(403);
+
+        $client->request('GET', $this->urlAdmin('product', 'index'));
+        self::assertStringNotContainsString('crudAction=delete', (string) $client->getResponse()->getContent());
+
+        self::assertInstanceOf(Product::class, self::getContainer()->get(ProductRepository::class)->find($id));
+    }
+
+    public function testSuppressionEnLotIndisponible(): void
+    {
+        $client = $this->creerClient();
+        $this->connecterAdmin($client);
+        $client->request('GET', $this->urlAdmin('product', 'index'));
+
+        self::assertStringNotContainsString('batchDelete', (string) $client->getResponse()->getContent());
+    }
+
+    public function testFormulaireNeContientPasLaFamille(): void
+    {
+        $client = $this->creerClient();
+        $this->connecterAdmin($client);
+        $produit = ProductFactory::createOne();
+        $id = $produit->getId()->toRfc4122();
+
+        $client->request('GET', $this->urlAdmin('product', 'edit', $id));
+
+        self::assertResponseIsSuccessful();
+        // La famille se déduit du type : aucun champ de saisie ne doit l'exposer.
+        self::assertCount(0, $client->getCrawler()->filter('[name*="instrumentFamily"]'));
+        self::assertCount(1, $client->getCrawler()->filter('[name*="instrumentType"]'));
+        // L'identifiant UUIDv7 n'est pas éditable.
+        self::assertCount(0, $client->getCrawler()->filter('[name*="[id]"]'));
+    }
+
+    /** Soumet le formulaire d'édition avec un prix et un stock saisis tels quels. */
+    private function soumettreEdition(KernelBrowser $client, string $id, string $prix, string $stock): void
+    {
+        $crawler = $client->request('GET', $this->urlAdmin('product', 'edit', $id));
+        self::assertResponseIsSuccessful();
+        $formulaire = $crawler->filter('form[name="Product"]')->form();
+        $valeurs = $formulaire->getPhpValues();
+        $valeurs['Product']['priceInCents'] = $prix;
+        $valeurs['Product']['stock'] = $stock;
+
+        $client->request($formulaire->getMethod(), $formulaire->getUri(), $valeurs, $formulaire->getPhpFiles());
+        self::getContainer()->get('doctrine')->getManager()->clear();
+    }
+
+    /** @return iterable<string, array{string, int}> */
+    public static function prixValides(): iterable
+    {
+        yield '19,99' => ['19,99', 1999];
+        yield '19.99' => ['19.99', 1999];
+        yield '0,07' => ['0,07', 7];
+        yield '0,29 (piège float)' => ['0,29', 29];
+        yield '1129,03' => ['1129,03', 112903];
+        yield 'plafond 1 000 000' => ['1000000', 100_000_000];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('prixValides')]
+    public function testPrixSaisiEstConvertiEnCentimesExacts(string $saisie, int $attendu): void
+    {
+        $client = $this->creerClient();
+        $this->connecterAdmin($client);
+        $id = ProductFactory::createOne(['priceInCents' => 5000, 'stock' => 3])->getId()->toRfc4122();
+
+        $this->soumettreEdition($client, $id, $saisie, '3');
+
+        self::assertSame($attendu, self::getContainer()->get(ProductRepository::class)->find($id)->getPriceInCents());
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function saisiesHorsBornes(): iterable
+    {
+        yield 'prix 50 000 000 €' => ['50000000', '3'];
+        yield 'prix juste au-dessus du plafond' => ['1000000,01', '3'];
+        yield 'prix 1e20' => ['1e20', '3'];
+        yield 'prix colossal' => ['99999999999999999999', '3'];
+        yield 'stock 5 milliards' => ['50', '5000000000'];
+        yield 'stock juste au-dessus du plafond' => ['50', '100001'];
+        yield 'stock 1e20' => ['50', '1e20'];
+        yield 'prix négatif' => ['-5', '3'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('saisiesHorsBornes')]
+    public function testPrixOuStockHorsBornesDonneUneErreurDeFormulaire(string $prix, string $stock): void
+    {
+        $client = $this->creerClient();
+        $this->connecterAdmin($client);
+        $id = ProductFactory::createOne(['priceInCents' => 5000, 'stock' => 3])->getId()->toRfc4122();
+
+        $this->soumettreEdition($client, $id, $prix, $stock);
+
+        self::assertResponseStatusCodeSame(422);
+        $produit = self::getContainer()->get(ProductRepository::class)->find($id);
+        self::assertSame(5000, $produit->getPriceInCents(), 'La base doit rester inchangée.');
+        self::assertSame(3, $produit->getStock());
+    }
+
+    public function testFormulaireNouveauProduitDisponible(): void
+    {
+        $client = $this->creerClient();
+        $this->connecterAdmin($client);
+
+        $client->request('GET', $this->urlAdmin('product', 'new'));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('input[type="file"]');
+    }
+}

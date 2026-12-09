@@ -40,7 +40,7 @@ final class PaiementArchitectureTest extends TestCase
 
     public function testSeulsLesHandlersEtOrderPlacerAppliquentUneTransition(): void
     {
-        $autorises = ['PayOrderHandler.php', 'CancelOrderHandler.php', 'OrderPlacer.php'];
+        $autorises = ['PayOrderHandler.php', 'CancelOrderHandler.php', 'ShipOrderHandler.php', 'RefundOrderHandler.php', 'OrderPlacer.php'];
         $intrus = [];
         foreach ($this->fichiers(self::SRC) as $fichier) {
             if (str_contains($this->code($fichier), '->apply(') && !\in_array(basename($fichier), $autorises, true)) {
@@ -48,12 +48,12 @@ final class PaiementArchitectureTest extends TestCase
             }
         }
 
-        self::assertSame([], $intrus, 'Seuls PayOrderHandler, CancelOrderHandler et OrderPlacer (submit) appliquent une transition.');
+        self::assertSame([], $intrus, 'Seuls les handlers Pay, Cancel, Ship, Refund et OrderPlacer (submit) appliquent une transition.');
     }
 
     public function testLesHandlersAppliquentBienLesTransitionsAttendues(): void
     {
-        foreach (['MessageHandler/PayOrderHandler.php' => "'pay'", 'MessageHandler/CancelOrderHandler.php' => "'cancel'", 'Service/OrderPlacer.php' => "'submit'"] as $chemin => $transition) {
+        foreach (['MessageHandler/PayOrderHandler.php' => "'pay'", 'MessageHandler/CancelOrderHandler.php' => "'cancel'", 'MessageHandler/ShipOrderHandler.php' => "'ship'", 'MessageHandler/RefundOrderHandler.php' => "'refund'", 'Service/OrderPlacer.php' => "'submit'"] as $chemin => $transition) {
             $source = (string) file_get_contents(self::SRC.'/'.$chemin);
             self::assertStringContainsString("->apply(\$order, $transition)", $source, $chemin);
         }

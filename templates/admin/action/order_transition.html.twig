@@ -1,0 +1,15 @@
+{# Action de transition du workflow : formulaire POST + jeton CSRF (jamais un lien GET). #}
+{% set transition = action.name|replace({'transition_': ''}) %}
+{% set order_id = entity.instance.id.toRfc4122 %}
+{% set confirmations = {
+    cancel: 'Annuler la commande ' ~ entity.instance.reference ~ ' ? Cette action est définitive.',
+    refund: 'Rembourser la commande ' ~ entity.instance.reference ~ ' ? Les produits ne sont pas remis en stock.',
+} %}
+<form method="post" class="d-inline"
+      action="{{ path('admin_order_apply_transition', {id: order_id, transition: transition}) }}"
+      {% if confirmations[transition] is defined %}onsubmit="return confirm({{ confirmations[transition]|json_encode|e('html_attr') }});"{% endif %}>
+    <input type="hidden" name="_token" value="{{ csrf_token('admin_order_' ~ transition ~ '_' ~ order_id) }}">
+    <button type="submit" class="{{ action.cssClass }}">
+        {% if action.icon %}<i class="{{ action.icon }}"></i> {% endif %}<span class="action-label">{{ action.label|trans }}</span>
+    </button>
+</form>

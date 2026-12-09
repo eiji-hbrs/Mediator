@@ -10,7 +10,6 @@ use App\Repository\UserRepository;
 use App\Story\AppStory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\HttpFoundation\Request;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
@@ -124,19 +123,6 @@ final class SecurityTest extends WebTestCase
         $client->request('GET', '/compte');
 
         self::assertResponseRedirects('/connexion');
-    }
-
-    public function testAdminReserveAuRoleAdmin(): void
-    {
-        // /admin n'existe pas encore (EasyAdmin) : le routeur répond 404 avant le pare-feu.
-        // On vérifie donc la règle d'accès et la hiérarchie des rôles directement.
-        self::bootKernel();
-        $patterns = self::getContainer()->get('security.access_map')->getPatterns(Request::create('/admin/produits'));
-        self::assertSame(['ROLE_ADMIN'], $patterns[0]);
-
-        $hierarchie = self::getContainer()->get('security.role_hierarchy');
-        self::assertNotContains('ROLE_ADMIN', $hierarchie->getReachableRoleNames(['ROLE_USER']));
-        self::assertContains('ROLE_USER', $hierarchie->getReachableRoleNames(['ROLE_ADMIN']));
     }
 
     public function testUtilisateurConnecteRedirigeDepuisConnexion(): void

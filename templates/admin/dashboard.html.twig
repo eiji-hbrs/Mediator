@@ -1,0 +1,13 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}Mediator — Administration{% endblock %}
+
+{% block main %}
+    <p>Bienvenue dans le back-office de la boutique. Choisissez une rubrique dans le menu, ou directement ci-dessous.</p>
+
+    <ul>
+        <li><a href="{{ path('admin_product_index') }}">Produits</a> : catalogue, prix, stock, images et activation.</li>
+        <li><a href="{{ path('admin_order_index') }}">Commandes</a> : consultation seule, statuts et lignes figées.</li>
+        <li><a href="{{ path('admin_user_index') }}">Utilisateurs</a> : comptes clients et rôles.</li>
+    </ul>
+{% endblock %}

@@ -58,11 +58,13 @@ class Product
     /** Prix TTC en centimes. */
     #[ORM\Column(options: ['unsigned' => true])]
     #[Assert\Positive]
+    #[Assert\LessThanOrEqual(value: 100_000_000, message: 'Le prix ne peut pas dépasser 1 000 000 €.')]
     private int $priceInCents = 0;
 
     /** Modifié côté vente uniquement par le gestionnaire de stock. */
     #[ORM\Column(options: ['unsigned' => true, 'default' => 0])]
     #[Assert\PositiveOrZero]
+    #[Assert\LessThanOrEqual(value: 100_000, message: 'Le stock ne peut pas dépasser 100 000 unités.')]
     private int $stock = 0;
 
     #[ORM\Column(length: 255, nullable: true)]
@@ -72,6 +74,14 @@ class Product
     #[Assert\Image(
         maxSize: '2M',
         mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+        maxWidth: 4000,
+        maxHeight: 4000,
+        maxPixels: 16_000_000,
+        detectCorrupted: true,
+        maxWidthMessage: 'La largeur de l\'image est trop grande ({{ width }} px). Maximum : {{ max_width }} px.',
+        maxHeightMessage: 'La hauteur de l\'image est trop grande ({{ height }} px). Maximum : {{ max_height }} px.',
+        maxPixelsMessage: 'L\'image contient trop de pixels ({{ pixels }}). Maximum : {{ max_pixels }} pixels.',
+        corruptedMessage: 'Le fichier image est corrompu ou illisible.',
     )]
     private ?File $imageFile = null;
 
