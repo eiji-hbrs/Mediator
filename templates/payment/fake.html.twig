@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Paiement de la commande {{ order.reference }}{% endblock %}
+
+{% block body %}
+    <h1>Paiement sécurisé <span class="muted">(simulation)</span></h1>
+    <p class="muted">Cette page imite une passerelle bancaire : aucune carte n'est demandée et aucun montant n'est débité.</p>
+
+    <div class="cart-summary">
+        <p>Commande <strong>{{ order.reference }}</strong></p>
+        <p class="cart-total">Montant à régler : <strong>{{ order.totalInCents|price }}</strong> <span class="muted">TTC</span></p>
+    </div>
+
+    <form method="post" action="{{ path('app_fake_payment_submit', {id: order.id}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('fake_payment_' ~ order.id) }}">
+        <p>
+            <button type="submit" name="outcome" value="success">Simuler succès</button>
+            <button type="submit" name="outcome" value="failure">Simuler échec / fonds insuffisants</button>
+            <button type="submit" name="outcome" value="abandon">Simuler abandon</button>
+        </p>
+    </form>
+
+    <p><a href="{{ path('app_order_show', {id: order.id}) }}">Retour à ma commande</a></p>
+{% endblock %}

@@ -1,0 +1,34 @@
+<h1>Merci pour votre commande, {{ order.shippingAddress.fullName }}</h1>
+<p>Votre paiement a bien été reçu. Voici le récapitulatif de la commande <strong>{{ order.reference }}</strong>.</p>
+
+<table cellpadding="6" cellspacing="0" border="1" style="border-collapse: collapse;">
+    <thead>
+        <tr><th align="left">Article</th><th>Prix unitaire</th><th>Quantité</th><th>Total</th></tr>
+    </thead>
+    <tbody>
+        {% for item in order.items %}
+            <tr>
+                <td>{{ item.productName }} ({{ item.productBrand }})</td>
+                <td align="right">{{ item.unitPriceInCents|price }}</td>
+                <td align="center">{{ item.quantity }}</td>
+                <td align="right">{{ item.lineTotalInCents|price }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<p>Sous-total : {{ order.subtotalInCents|price }}<br>
+Livraison : {{ order.shippingInCents|price }}<br>
+<strong>Total payé : {{ order.totalInCents|price }} TTC</strong></p>
+
+{% set address = order.shippingAddress %}
+<h2>Adresse de livraison</h2>
+<p>
+    {{ address.fullName }}<br>
+    {{ address.street }}<br>
+    {% if address.streetComplement %}{{ address.streetComplement }}<br>{% endif %}
+    {{ address.postalCode }} {{ address.city }}<br>
+    {{ address.countryCode|country_name }}
+</p>
+
+<p>L'équipe {{ site_name }}</p>

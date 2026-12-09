@@ -102,7 +102,7 @@ final class CheckoutControllerTest extends WebTestCase
 
         $commandes = self::getContainer()->get(OrderRepository::class)->findForCustomer($user);
         self::assertCount(1, $commandes);
-        self::assertResponseRedirects('/compte/commandes/'.$commandes[0]->getId()->toRfc4122());
+        self::assertResponseRedirects('/commande/'.$commandes[0]->getId()->toRfc4122().'/paiement-factice');
         self::assertSame(40990, $commandes[0]->getTotalInCents());
         self::assertSame('pending_payment', $commandes[0]->getStatus()->value);
 

@@ -1,3 +1,9 @@
 framework:
     mailer:
         dsn: '%env(MAILER_DSN)%'
+
+when@test:
+    framework:
+        mailer:
+            # Aucun email réel en test : les messages restent visibles par assertEmailCount().
+            dsn: 'null://null'

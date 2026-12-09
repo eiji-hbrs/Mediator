@@ -43,7 +43,8 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
 - **Démarrer la stack Docker :** `docker compose up -d --build`
 - **Accès aux interfaces de dev :**
   - Site Symfony (via Nginx) : `http://localhost:8000`
-  - phpMyAdmin : `http://localhost:8080`
+  - phpMyAdmin : `http://localhost:8081` (8080 est pris par WampServer sur le poste ; surchargeable par `PMA_PORT`)
+  - Worker Messenger (emails asynchrones) : service `worker` ; après un changement de code, `docker compose restart worker`
   - Mailpit (Emails) : `http://localhost:8025`
 - **Installer une dépendance Composer :** `docker compose exec php composer require <package>`
 - **Linter le conteneur, Twig et YAML :** `docker compose exec php php bin/console lint:container && docker compose exec php php bin/console lint:twig templates/ && docker compose exec php php bin/console lint:yaml config/`

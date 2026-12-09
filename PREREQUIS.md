@@ -189,7 +189,7 @@ Le message « Hello from Docker! » confirme que tout fonctionne.
 
 > Il n'est **pas** nécessaire d'installer Docker Engine dans Ubuntu : Docker Desktop fournit les commandes `docker` et `docker compose` à WSL. N'installer qu'**une seule** des deux solutions pour éviter les conflits.
 
-**Ports utilisés par le projet** (doivent être libres sur le poste) : `8000` (site), `8080` (phpMyAdmin), `8025` (Mailpit). Arrêter WAMP, XAMPP, Laragon ou tout autre serveur local qui occuperait ces ports ou le port MySQL `3306`.
+**Ports utilisés par le projet** (doivent être libres sur le poste) : `8000` (site), `8081` (phpMyAdmin — 8080 est laissé à WampServer ; autre port possible avec la variable `PMA_PORT`), `8025` et `1025` (Mailpit). Arrêter WAMP, XAMPP, Laragon ou tout autre serveur local qui occuperait ces ports ou le port MySQL `3306`.
 
 ---
 

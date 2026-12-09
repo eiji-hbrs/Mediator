@@ -7,11 +7,12 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 
 Tu gères l'infrastructure, sous WSL (Windows 11).
 
-Stack de dev (`compose.yaml`, `docker compose`) — cinq services :
+Stack de dev (`compose.yaml`, `docker compose`) — six services, ports publiés sur `127.0.0.1` uniquement :
 - `nginx` → site sur `http://localhost:8000`, sert directement `public/uploads/products/`
 - `php` (8.5-fpm) → exécute Composer, la console et PHPUnit
+- `worker` → même image que `php`, `messenger:consume async` (emails asynchrones)
 - `database` (MariaDB 11.4)
-- `phpmyadmin` → `http://localhost:8080`
+- `phpmyadmin` → `http://localhost:8081` (8080 pris par WampServer ; `PMA_PORT`)
 - `mailer` (Mailpit) → `http://localhost:8025`
 
 Règles :
