@@ -32,7 +32,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 - [ ] `compose.yaml` avec les 5 services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit).
 - [ ] Dossier `docker/` : `Dockerfile` PHP (extensions `intl`, `pdo_mysql`, `gd`/`imagick` pour Liip, `opcache`, Composer), configuration Nginx.
 - [ ] Volumes persistants pour la base, healthcheck MariaDB.
-- [ ] Ports : site `8000`, phpMyAdmin `8080`, Mailpit `8025`.
+- [ ] Ports : site `8000`, phpMyAdmin `8081` (8080 pris par WampServer), Mailpit `8025`.
 - [ ] Attention WSL : travailler dans le système de fichiers Linux (`/home/...`), pas dans `/mnt/c/...` (performances et droits).
 - [ ] Vérification : `docker compose up -d --build` puis `docker compose ps` (tous les services `healthy` / `running`).
 

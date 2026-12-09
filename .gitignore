@@ -20,6 +20,9 @@
 /.phpunit.cache/
 /phpunit.xml
 
+# Fichier parasite : `curl -o /dev/null` lancé depuis Git Bash écrit la réponse dans « nul »
+/nul
+
 
 ###> symfony/framework-bundle ###
 /.env.local

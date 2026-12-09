@@ -25,6 +25,9 @@ when@test:
         dbal:
             # "TEST_TOKEN" is typically set by ParaTest
             dbname_suffix: '_test%env(default::TEST_TOKEN)%'
+            # En test, le transport Messenger est « in-memory » : le listener ne déclare plus
+            # messenger_messages (créée par migration) et schema:validate la verrait en trop.
+            schema_filter: '~^(?!messenger_messages$)~'
 
 when@prod:
     doctrine:

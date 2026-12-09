@@ -9,6 +9,10 @@
 parameters:
     # Frais de livraison forfaitaires TTC par commande, en centimes (9,90 €).
     app.shipping_flat_fee_in_cents: 990
+    # Expéditeur des emails transactionnels.
+    app.mailer_from: 'boutique@mediator.test'
+    # Active la page de paiement factice (variable FAKE_PAYMENT_ENABLED du .env : 0 hors bac à sable).
+    app.fake_payment_enabled: '%env(bool:FAKE_PAYMENT_ENABLED)%'
 
 services:
     # default configuration for services in *this* file
@@ -20,6 +24,9 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
+
+    # Passerelle de paiement active : pointer vers StripePaymentGateway pour basculer en mode Stripe test.
+    App\Payment\PaymentGatewayInterface: '@App\Payment\FakePaymentGateway'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones

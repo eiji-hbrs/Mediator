@@ -45,6 +45,7 @@
 
     {% if order.status.value == 'pending_payment' %}
         <p class="muted">Cette commande est en attente de paiement.</p>
+        <p><a class="btn" href="{{ path('app_order_pay', {id: order.id}) }}">Payer ma commande</a></p>
     {% endif %}
 
     <p><a href="{{ path('app_orders') }}">Retour à mes commandes</a></p>

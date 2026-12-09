@@ -9,6 +9,7 @@ use App\Entity\ShippingAddress;
 use App\Entity\User;
 use App\Exception\OrderPlacementException;
 use App\Form\CheckoutFormType;
+use App\Payment\PaymentGatewayInterface;
 use App\Service\CartService;
 use App\Service\OrderPlacer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -26,6 +27,7 @@ final class CheckoutController extends AbstractController
     public function __construct(
         private readonly CartService $cart,
         private readonly OrderPlacer $orderPlacer,
+        private readonly PaymentGatewayInterface $paymentGateway,
         #[Autowire('%app.shipping_flat_fee_in_cents%')]
         private readonly int $shippingFlatFeeInCents,
     ) {
@@ -67,7 +69,8 @@ final class CheckoutController extends AbstractController
 
             $this->addFlash('success', 'Votre commande a bien été enregistrée.');
 
-            return $this->redirectToRoute('app_order_show', ['id' => $order->getId()->toRfc4122()]);
+            // La commande est enregistrée (« pending_payment ») : on enchaîne sur le paiement.
+            return $this->redirect($this->paymentGateway->start($order)->url);
         }
 
         $subtotal = $this->cart->getSubtotalInCents();

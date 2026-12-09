@@ -1,22 +1,40 @@
 framework:
     messenger:
-        # Uncomment this (and the failed transport below) to send failed messages to this transport for later handling.
-        # failure_transport: failed
+        # Bus par défaut : chaque message est traité dans une transaction Doctrine (flush + commit en fin de handler).
+        # Ordre effectif des middlewares : dispatch_after_current_bus (par défaut, en amont) puis doctrine_transaction.
+        # Un message dispatché avec DispatchAfterCurrentBusStamp est donc mis de côté pendant le handler, puis envoyé
+        # au transport seulement après le commit ; si la transaction est annulée, il est abandonné.
+        default_bus: command.bus
+        buses:
+            command.bus:
+                middleware:
+                    - doctrine_transaction
+
+        # Messages en échec définitif (nouvelles tentatives épuisées) : consultables et rejouables à la main.
+        failure_transport: failed
 
         transports:
-            # https://symfony.com/doc/current/messenger.html#transport-configuration
-            # async: '%env(MESSENGER_TRANSPORT_DSN)%'
-            # failed: 'doctrine://default?queue_name=failed'
+            # File asynchrone (table messenger_messages créée par migration, pas par auto_setup : DSN avec auto_setup=0).
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 3
+                    delay: 1000      # 1 s, puis 3 s, puis 9 s
+                    multiplier: 3
+            failed: '%env(MESSENGER_FAILED_TRANSPORT_DSN)%'
             sync: 'sync://'
 
         routing:
-            # Route your messages to the transports
-            # 'App\Message\YourMessage': async
+            # Seule la confirmation de commande est asynchrone ; PayOrder et CancelOrder restent synchrones
+            # (le résultat du paiement doit être connu avant la redirection).
+            'App\Message\SendOrderConfirmation': async
 
-# when@test:
-#    framework:
-#        messenger:
-#            transports:
-#                # replace with your transport name here (e.g., my_transport: 'in-memory://')
-#                # For more Messenger testing tools, see https://github.com/zenstruck/messenger-test
-#                async: 'in-memory://'
+when@test:
+    framework:
+        messenger:
+            transports:
+                # En mémoire : déterministe, sans table ; les messages se lisent via InMemoryTransport.
+                async:
+                    dsn: 'in-memory://'
+                failed:
+                    dsn: 'in-memory://'

@@ -4,11 +4,12 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-08 16:06** — Branche locale `feature/08-panier` (déjà fusionnée, contenu = `main`), changements de l'étape 9 non committés → à déplacer sur `feature/09-commande`. Étape 9 terminée et vérifiée OK.
-  - `main` = `d4fcd49` (PR #7 : étape 8). Étapes 1 à 8 fusionnées.
-  - Étape 9 (ADR 0003) : workflow `order_process`, `/commande`, `OrderPlacer`, `OrderVoter`, `/compte/commandes`, forfait livraison 990 centimes, migration `Version20261208144612` (`shipping_in_cents`, `product_brand`). Nom du site « Mediator » (globale Twig `site_name`). PHPUnit : 130 tests. Fiche `2026-12-08_16-06`.
+- **2026-12-09 10:41** — Branche `feature/10-paiement` (partie de `0773be4`), changements non committés. Étape 10 terminée, auditée, corrigée et vérifiée OK.
+  - `main` = `0773be4` (PR #8 : étape 9). Étapes 1 à 9 fusionnées.
+  - Étape 10 : `PaymentGatewayInterface` → `FakePaymentGateway`, `PaymentProcessor`, bus `command.bus` (`doctrine_transaction`), `OrderPaidSubscriber` (stock atomique `stock >= q AND isActive`, email après commit), `FAKE_PAYMENT_ENABLED`. PHPUnit : 183 tests. Fiche `2026-12-09_10-41`.
   - Démo : `admin@example.test` / `client@example.test`, mot de passe `password` (dev/test uniquement).
-  - Prochaine étape : committer et fusionner `feature/09-commande`, puis étape 10 (paiement factice : `PaymentGatewayInterface`, `FakePaymentController`, stock + email sur `completed.pay`, audit `auditeur-securite`). Ne rien lancer sans demande explicite de l'utilisateur.
+  - Fait juste après l'étape 10 (même branche, fiche `2026-12-09_12-10`) : email asynchrone avec retry (transports `async`/`failed`, migration `Version20261209095359`), conteneur `worker`, ports de dev sur `127.0.0.1`, phpMyAdmin sur 8081. PHPUnit : 184 tests, 0 notice.
+  - Ensuite : committer et fusionner, puis étape 11 (back-office EasyAdmin). Ne rien lancer sans demande explicite de l'utilisateur.
 
 ## À faire
 
@@ -31,6 +32,11 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [ ] Valider le panier dans un vrai navigateur (saisie `data-model` des quantités, compteur d'en-tête) — non couvert par PHPUnit
 - [x] Étape 9 : commande + workflow `order_process` + voter (pas d'IDOR) — `architecte`, `dev-symfony`, `migrations`, `testeur`, `verificateur` OK (2026-12-08)
 - [x] Tests à écrire (`testeur`) : total de `Order`, snapshot `OrderItem`, `addItem()` refusé hors `cart`, enum ↔ places du workflow, seul le workflow appelle `setWorkflowMarking()` (2026-12-08)
+- [x] Étape 10 : paiement factice + audit (H1, M1, M2, B1, B4 corrigés) — `dev-symfony`, `testeur`, `auditeur-securite`, `verificateur` OK (2026-12-09)
+- [ ] Audit étape 10, reporté : M3 `trusted_proxies` + tester le checkout en HTTPS (CSRF stateless) ; B2 `/payer` en POST quand Stripe arrive ; B3 deadlock/lock timeout → message « réessayez » ; B6 pas d'adresse email dans les logs SMTP ; `FAKE_PAYMENT_ENABLED=0` en préprod/prod
+- [x] Email asynchrone avec retry + conteneur `worker` ; ports de dev sur `127.0.0.1` (B6 audit 7, B5 audit 10) — `dev-symfony`, `migrations`, `devops`, `verificateur` OK (2026-12-09)
+- [ ] Documenter le worker, les ports 127.0.0.1 et `PMA_PORT` dans `docs/devops/docker-setup.md` — agent `redacteur-docs`
+- [x] Ajouter `/nul` au `.gitignore` (fichier parasite créé par `curl -o /dev/null` lancé depuis Git Bash) (2026-12-09)
 - [ ] Test d'unicité de l'email en base (contrainte BDD, pas seulement `UniqueEntity`) — lié à l'audit B4
 - [ ] Mettre à jour `docs/architecture/database-schema.md` (§4.3 `shipping_in_cents`, §4.4 `product_brand`) et ajouter le graphe du workflow — agent `redacteur-docs`
 - [ ] Ajouter `.claude/settings.local.json` à `.gitignore` (à valider)
@@ -50,6 +56,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Authentification (étape 7) : connexion automatique après inscription, pas de vérification d'email pour l'instant ; énumération des emails par le message d'unicité à l'inscription acceptée pour une boutique de démo (audit B1) ; un seul agent à la fois écrit et lance PHPUnit (des exécutions simultanées vident `app_test`) (2026-12-08).
 - Modèle de données (ADR 0001, `docs/architecture/database-schema.md`) : UUIDv7 affecté au constructeur pour toutes les entités (BINARY(16) sur MariaDB 11.4) ; montants `int` unsigned en centimes ; `OrderItem` readOnly (snapshot) ; table `customer_order` ; statut écrit seulement par le workflow via `setWorkflowMarking()` (pas de `setStatus()`) ; stock par UPDATE atomique conditionnel dans la transaction de `pay` + `#[ORM\Version]` sur `Order` (2026-12-03).
 - Commande et workflow (ADR 0003) : `state_machine` `order_process`, places `OrderStatus::*`, marking store `method`/`workflowMarking`, transitions `submit` (cart→pending_payment, garde « au moins une ligne »), `pay`, `ship`, `cancel` (depuis pending_payment), `refund` (depuis paid et shipped), aucune garde de sécurité ; pas de commande `cart` en base (Order construit en mémoire, `submit` avant `persist` dans la transaction de `OrderPlacer`, panier vidé après commit) ; empreinte du panier contre les changements de prix ; stock non réservé à `submit` ; `OrderItem::productBrand` `VARCHAR(80)` non nul (migration) ; forfait livraison 990 centimes TTC par commande, `Order::shippingInCents` figé à la création, total = lignes + frais, paramètre `app.shipping_flat_fee_in_cents` (même migration) ; pays de livraison BE, FR, LU, NL, ES ; pas d'expiration des `pending_payment` ; `refund` sans remise en stock automatique ; URLs par UUID + `OrderVoter` (propriétaire seul) ; au paiement (étape 10) stock décrémenté dans `completed.pay` pendant la transaction, rupture → `cancel` (« rien n'a été débité »), email après commit (orientation : Messenger `doctrine_transaction` + `DispatchAfterCurrentBusStamp`) (2026-12-08).
+- Ports de dev (2026-12-09) : tous publiés sur `127.0.0.1` ; phpMyAdmin sur **8081** (WampServer garde 8080 sur le poste, choix de l'utilisateur), défaut `${PMA_PORT:-8081}` dans `compose.yaml` ; écart assumé avec le cahier des charges (8080), qu'on ne modifie pas. Service `worker` (Messenger) ajouté.
+- Paiement (étape 10) : un produit désactivé après la commande n'est pas vendu au paiement (traité comme une rupture : `cancel`, « rien n'a été débité ») — choix de l'utilisateur, audit B4 (2026-12-09). En cas d'échec de paiement, retour à la page de paiement de la commande (pas au checkout, le panier étant vidé à l'étape 9) ; page factice activable par `FAKE_PAYMENT_ENABLED` et seulement si la passerelle active est la factice (audit H1).
 - Options du modèle validées (ADR 0001, 2026-12-03) : Q1 enum `InstrumentFamily` (pas d'entité `Category`) ; Q2 adresse `ShippingAddress` embarquée dans `Order` ; Q3 URL `/produit/{uuid}/{slug}` (slug décoratif, 301) ; Q4 référence `CMD-AAAAMMJJ-XXXXXX` ; Q5 Vich `delete_on_update`/`delete_on_remove` à false ; Q6 prix TTC sans TVA ventilée ; Q7 compte obligatoire pour commander.
 
 ## Points ouverts

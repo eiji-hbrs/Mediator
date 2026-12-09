@@ -6,7 +6,8 @@ services:
   nginx:
     image: nginx:1.27-alpine
     ports:
-      - "8000:80"
+      # Ports publiés sur la boucle locale uniquement (pas d'exposition au réseau local)
+      - "127.0.0.1:8000:80"
     volumes:
       - ./:/var/www/html:ro
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
@@ -15,6 +16,8 @@ services:
     restart: unless-stopped
 
   php:
+    # Image nommée : le worker la réutilise sans la reconstruire (une seule construction)
+    image: tp-mediator-php:dev
     build:
       context: ./docker/php
       args:
@@ -22,13 +25,32 @@ services:
         GID: ${HOST_GID:-1000}
     volumes:
       - ./:/var/www/html
-    environment:
+    environment: &php-env
       APP_ENV: ${APP_ENV:-dev}
       DATABASE_URL: "mysql://${DB_USER:-app}:${DB_PASSWORD:-app_dev_password}@database:3306/${DB_NAME:-app}?serverVersion=11.4.0-MariaDB&charset=utf8mb4"
       MAILER_DSN: "smtp://mailer:1025"
     depends_on:
       database:
         condition: service_healthy
+    restart: unless-stopped
+
+  # Consommateur Messenger (transport « async » : email de confirmation de commande).
+  # Même image que php, donc même utilisateur (UID/GID de l'hôte) : pas de fichiers root dans var/.
+  # Après un changement de code : docker compose restart worker
+  # (le processus garde le code en mémoire ; il redémarre aussi seul toutes les heures).
+  worker:
+    image: tp-mediator-php:dev
+    command: php bin/console messenger:consume async --time-limit=3600 --memory-limit=128M -vv
+    volumes:
+      - ./:/var/www/html
+    environment: *php-env
+    depends_on:
+      php:
+        condition: service_started
+      database:
+        condition: service_healthy
+      mailer:
+        condition: service_started
     restart: unless-stopped
 
   database:
@@ -52,7 +74,9 @@ services:
   phpmyadmin:
     image: phpmyadmin:5
     ports:
-      - "8080:80"
+      # 8081 par défaut : 8080 est occupé par WampServer sur le poste de dev (décision du 2026-12-09).
+      # Surchargeable par la variable PMA_PORT.
+      - "127.0.0.1:${PMA_PORT:-8081}:80"
     environment:
       PMA_HOST: database
     depends_on:
@@ -63,8 +87,8 @@ services:
   mailer:
     image: axllent/mailpit:latest
     ports:
-      - "8025:8025"
-      - "1025:1025"
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
     restart: unless-stopped
 
 volumes:
