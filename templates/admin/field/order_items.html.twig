@@ -1,0 +1,33 @@
+{#
+    Lignes d'une commande (snapshot OrderItem) en lecture seule.
+    Montants en centimes (int) : affichage découpé en euros et centimes, sans conversion en float.
+#}
+{% macro euros(centimes) %}{{ '%d,%02d €'|format(centimes // 100, centimes % 100) }}{% endmacro %}
+{% import _self as montant %}
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Produit</th>
+            <th>Marque</th>
+            <th>Prix unitaire</th>
+            <th>Quantité</th>
+            <th>Total ligne</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in field.value %}
+            <tr>
+                <td>{{ item.productName }}</td>
+                <td>{{ item.productBrand }}</td>
+                <td>{{ montant.euros(item.unitPriceInCents) }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ montant.euros(item.lineTotalInCents) }}</td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="5">Aucune ligne.</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>

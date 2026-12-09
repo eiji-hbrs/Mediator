@@ -4,12 +4,12 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-09 10:41** — Branche `feature/10-paiement` (partie de `0773be4`), changements non committés. Étape 10 terminée, auditée, corrigée et vérifiée OK.
-  - `main` = `0773be4` (PR #8 : étape 9). Étapes 1 à 9 fusionnées.
-  - Étape 10 : `PaymentGatewayInterface` → `FakePaymentGateway`, `PaymentProcessor`, bus `command.bus` (`doctrine_transaction`), `OrderPaidSubscriber` (stock atomique `stock >= q AND isActive`, email après commit), `FAKE_PAYMENT_ENABLED`. PHPUnit : 183 tests. Fiche `2026-12-09_10-41`.
+- **2026-12-09 15:21** — Branche `feature/11-back-office` (partie de `cb9f34d`), changements non committés. Étape 11 terminée, auditée, corrigée et vérifiée OK.
+  - `main` = `cb9f34d` (PR #9 : étape 10 + email asynchrone). Étapes 1 à 10 fusionnées.
+  - Étape 11 : EasyAdmin 5 sur `/admin` (Dashboard, CRUD Product/User/Order), transitions admin `ship`/`cancel`/`refund` (POST + CSRF, `OrderAdminTransitioner` → messages `ShipOrder`/`CancelOrder`/`RefundOrder` sur `command.bus`), namer Vich `UniqidNamer`, audit B1–B4 corrigé. PHPUnit : 256 tests, 0 notice. Fiche `2026-12-09_15-21`.
   - Démo : `admin@example.test` / `client@example.test`, mot de passe `password` (dev/test uniquement).
-  - Fait juste après l'étape 10 (même branche, fiche `2026-12-09_12-10`) : email asynchrone avec retry (transports `async`/`failed`, migration `Version20261209095359`), conteneur `worker`, ports de dev sur `127.0.0.1`, phpMyAdmin sur 8081. PHPUnit : 184 tests, 0 notice.
-  - Ensuite : committer et fusionner, puis étape 11 (back-office EasyAdmin). Ne rien lancer sans demande explicite de l'utilisateur.
+  - Incident : `.claude/MEMORY.md` retrouvé écrasé à 14:30 par une version du 2026-12-03 reformatée (échappements `\_`) ; restauré depuis le commit, copie de la version écrasée dans le scratchpad de la session.
+  - Ensuite : committer et fusionner, puis étape 12 (qualité, sécurité, documentation). Ne rien lancer sans demande explicite de l'utilisateur.
 
 ## À faire
 
@@ -27,7 +27,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Étape 7 : authentification + audit `auditeur-securite` + corrections M1/B3/I4/I5 — `verificateur` OK (2026-12-08)
 - [ ] Audit étape 7, reporté : B2 mots de passe compromis (`NotCompromisedPassword(skipOnError)`), B4 inscriptions simultanées (500), B5 vérification d'email, B6 ports Docker sur 127.0.0.1, I1 déconnexion en POST
 - [ ] Préprod (audit étape 7) : cookies `secure`/`samesite`, `trusted_proxies`/`trusted_hosts`, `APP_SECRET` propre, en-têtes nginx (HSTS, CSP…)
-- [ ] Remplacer le test `/admin` (règle `access_map`) par un vrai test 403/200 quand EasyAdmin sera installé ; `#[IsGranted('ROLE_ADMIN')]` sur le Dashboard
+- [x] Remplacer le test `/admin` (règle `access_map`) par un vrai test 403/200 quand EasyAdmin sera installé ; `#[IsGranted('ROLE_ADMIN')]` sur le Dashboard (2026-12-09, `AccesAdminTest`)
 - [x] Étape 8 : panier de session + composants Live — `dev-symfony`, `testeur`, `verificateur` OK (2026-12-08)
 - [ ] Valider le panier dans un vrai navigateur (saisie `data-model` des quantités, compteur d'en-tête) — non couvert par PHPUnit
 - [x] Étape 9 : commande + workflow `order_process` + voter (pas d'IDOR) — `architecte`, `dev-symfony`, `migrations`, `testeur`, `verificateur` OK (2026-12-08)
@@ -37,6 +37,9 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Email asynchrone avec retry + conteneur `worker` ; ports de dev sur `127.0.0.1` (B6 audit 7, B5 audit 10) — `dev-symfony`, `migrations`, `devops`, `verificateur` OK (2026-12-09)
 - [ ] Documenter le worker, les ports 127.0.0.1 et `PMA_PORT` dans `docs/devops/docker-setup.md` — agent `redacteur-docs`
 - [x] Ajouter `/nul` au `.gitignore` (fichier parasite créé par `curl -o /dev/null` lancé depuis Git Bash) (2026-12-09)
+- [x] Étape 11 : back-office EasyAdmin + transitions admin + audit (B1 dimensions d'image, B2 plafonds prix/stock et prix saisi en entier, B3 nginx uploads images seules + `nosniff`, B4 tests d'injection) — `admin-crud`, `dev-symfony`, `testeur`, `auditeur-securite`, `devops`, `verificateur` OK (2026-12-09)
+- [ ] Audit étape 11, reporté : I1 version de la commande dans le formulaire de transition ; I2 `refund` devra appeler la passerelle (Stripe) ; I3 routes `/admin/_ea_ui_kit` hors dev ; I4 garder au moins un admin ; I5 identifiant du jeton CSRF construit à deux endroits ; `confirm()` inline à passer en Stimulus avant une CSP stricte ; emails client pour expédition/annulation/remboursement ; EasyAdmin ignore (sans erreur) les champs en trop (`allow_extra_fields`)
+- [ ] Préprod : répéter les en-têtes de sécurité nginx dans les locations `/uploads/products/` (règle d'héritage `add_header`) ; après une édition de `docker/nginx/default.conf`, `docker compose up -d --force-recreate nginx` (le bind mount d'un fichier ne suit pas un remplacement d'inode)
 - [ ] Test d'unicité de l'email en base (contrainte BDD, pas seulement `UniqueEntity`) — lié à l'audit B4
 - [ ] Mettre à jour `docs/architecture/database-schema.md` (§4.3 `shipping_in_cents`, §4.4 `product_brand`) et ajouter le graphe du workflow — agent `redacteur-docs`
 - [ ] Ajouter `.claude/settings.local.json` à `.gitignore` (à valider)

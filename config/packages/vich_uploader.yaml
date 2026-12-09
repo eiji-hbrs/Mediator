@@ -7,7 +7,8 @@ vich_uploader:
         products:
             uri_prefix: /uploads/products
             upload_destination: '%kernel.project_dir%/public/uploads/products'
-            namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+            # Nom opaque (identifiant unique + extension déduite du contenu) : le nom d'origine n'est jamais repris
+            namer: Vich\UploaderBundle\Naming\UniqidNamer
             inject_on_load: false
             # Images conservées : les lignes de commande (snapshot) y font référence
             delete_on_update: false
