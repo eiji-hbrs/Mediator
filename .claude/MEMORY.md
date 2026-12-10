@@ -57,7 +57,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [ ] Préprod réelle (quand l'utilisateur aura un VPS et donnera son accord) : suivre `docs/devops/vps-preprod.md` ; checklist : audit, checkout en HTTPS à travers le proxy TLS (audit 10 M3), limiteurs depuis deux IP, authentification basique au proxy ; vérifier SHA des actions, `mariadb-dump` dans l'image, `run --rm migrate` sans `--profile`
 - [ ] Audit étape 13, reporté (avant la production) : CSP réelle (nonce importmap, `confirm()` en Stimulus), adresses email dans les logs SMTP et le transport `failed` (audit 10 B6), utilisateur BDD distinct pour les migrations, images par digest, `read_only: true`, limiteur `checkout` si la préprod n'est pas protégée, commande `app:user:promote` + « garder au moins un admin »
 - [x] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs` (2026-12-10)
-- [x] Mettre en place la CI GitHub Actions (2026-12-10, `.github/workflows/ci.yaml`) — à valider au premier push
+- [x] Mettre en place la CI GitHub Actions (2026-12-10, `.github/workflows/ci.yaml`) — premier passage réel vert sur `a575450` (run 48531452629 : jobs tests et image de préprod OK)
 - [ ] Plus tard (après l'étape 13) : système de notes / avis sur les instruments — demandé par l'utilisateur le 2026-12-10, absent du cahier des charges. Choix à trancher avant de commencer : qui peut noter (client connecté ou acheteur ayant payé), étoiles 1–5 seules ou avec commentaire, modération (publication immédiate ou validation admin), affichage (moyenne sur la fiche, catalogue, tri). Enchaînement : `architecte` (entité + ADR) → `dev-symfony` → `migrations` → `testeur` → `auditeur-securite` → `verificateur`.
 
 ## Décisions

@@ -23,8 +23,11 @@ when@prod:
     framework:
         # Application derrière nginx puis, en préproduction, un reverse proxy TLS (voir docs/devops).
         # TRUSTED_PROXIES : liste d'adresses/CIDR séparées par des virgules dont on accepte les en-têtes
-        # X-Forwarded-* (préproduction : l'IP fixe du conteneur nginx, qui assainit ces en-têtes ; éviter
-        # REMOTE_ADDR, qui ferait confiance à n'importe quel pair). Vide = aucun proxy de confiance.
+        # X-Forwarded-* (préproduction : la passerelle du réseau Compose, 172.30.0.1, c'est-à-dire l'adresse
+        # que voit PHP quand le reverse proxy TLS de l'hôte appelle nginx ; nginx transmet ces en-têtes tels
+        # quels, c'est le proxy TLS qui doit les écraser). Ne jamais mettre REMOTE_ADDR, qui ferait confiance
+        # à n'importe quel pair. Vide = aucun proxy de confiance. Voir docs/devops/vps-preprod.md.
+        # X-Forwarded-Port n'est volontairement pas accepté : le proxy TLS doit envoyer X-Forwarded-Host.
         # TRUSTED_HOSTS : expression régulière des noms d'hôte acceptés (par défaut : localhost seulement).
         trusted_proxies: '%env(TRUSTED_PROXIES)%'
         trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-host']
