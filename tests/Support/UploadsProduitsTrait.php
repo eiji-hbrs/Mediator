@@ -29,6 +29,10 @@ trait UploadsProduitsTrait
 
     private function memoriserUploads(): void
     {
+        // Le dossier n'est pas versionné (public/uploads/ ignoré) : on le crée s'il manque (clone propre, CI).
+        if (!is_dir($this->dossierUploads())) {
+            mkdir($this->dossierUploads(), 0o775, true);
+        }
         $this->uploadsAvant = $this->listerUploads();
     }
 
