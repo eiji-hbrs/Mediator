@@ -53,6 +53,8 @@ En `WSL` sous Windows 11, utilisation d'images Docker
 - [Schéma de la base de données](docs/architecture/database-schema.md) : entités, migrations, workflow `order_process`.
 - [Décisions d'architecture (ADR)](docs/architecture/decisions/) : [0001](docs/architecture/decisions/0001-modele-de-donnees.md), [0002](docs/architecture/decisions/0002-marque-et-sous-type.md), [0003](docs/architecture/decisions/0003-commande-et-workflow-order-process.md).
 - [Stack Docker de développement](docs/devops/docker-setup.md) : services, ports, premier lancement, commandes utiles.
+- [CI GitHub Actions](docs/devops/github-actions.md) : tests, lints, migrations et construction des images de préproduction.
+- [Préproduction sur VPS](docs/devops/vps-preprod.md) : mise en service générique, variables, déploiement, sauvegardes, checklist d'ouverture.
 
-Les documents de déploiement (CI GitHub Actions, préproduction sur VPS) seront ajoutés dans `docs/devops/`.
+La préproduction est décrite dans `docs/devops/vps-preprod.md` ; elle n'est mise en ligne qu'avec la permission explicite de l'utilisateur, et il n'existe pas encore de serveur.
 

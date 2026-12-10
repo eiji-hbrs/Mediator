@@ -1,0 +1,128 @@
+# Intégration continue (environnement de préproduction) : installation, lints, migrations sur une base
+# éphémère, PHPUnit, puis construction de l'image de préproduction.
+# Aucun secret n'est requis : la base est un service jetable du job, le mailer est « null://null » et le
+# transport Messenger « in-memory » en environnement de test (config/packages/mailer.yaml, messenger.yaml),
+# la vérification des mots de passe compromis (appel réseau) est désactivée en test (validator.yaml).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Droits minimaux du jeton GITHUB_TOKEN : lecture du dépôt seulement.
+permissions:
+  contents: read
+
+# Une exécution plus récente de la même référence annule la précédente (sauf sur main : on garde l'historique).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  tests:
+    name: Lints, migrations et PHPUnit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    env:
+      APP_ENV: test
+      # Mot de passe root jetable du service MariaDB de ce job (ce n'est pas un secret : la base disparaît avec le job).
+      # Doctrine ajoute « _test » au nom de la base en environnement de test : on travaille donc sur « app_test ».
+      DATABASE_URL: mysql://root:ci_root_password@127.0.0.1:3306/app?serverVersion=11.4.0-MariaDB&charset=utf8mb4
+
+    services:
+      database:
+        image: mariadb:11.4.14
+        env:
+          MARIADB_ROOT_PASSWORD: ci_root_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+          --health-start-period=20s
+
+    steps:
+      # actions/checkout v7.0.1 (SHA vérifié via l'API GitHub le 2026-12-10)
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      # shivammathur/setup-php 2.40.0 : PHP 8.5 disponible (même version mineure que docker/php/Dockerfile).
+      # On l'utilise plutôt que de construire l'image Docker : installation plus rapide, et l'image de
+      # préproduction est construite à part (job « image-preprod »).
+      - name: Installer PHP 8.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.5'
+          # Mêmes extensions que le Dockerfile : intl, pdo_mysql, gd, zip, opcache, apcu (+ mbstring, ctype, iconv).
+          extensions: intl, pdo_mysql, gd, zip, apcu, mbstring, ctype, iconv
+          tools: composer:2.11.3
+          coverage: none
+          ini-values: memory_limit=512M
+
+      - name: Repérer le cache Composer
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      # actions/cache v6.1.0 (SHA vérifié via l'API GitHub le 2026-12-10)
+      - name: Cache Composer
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Valider composer.json et composer.lock
+        run: composer validate --strict
+
+      # Les scripts automatiques de Composer (cache:clear, assets:install, importmap:install) téléchargent
+      # aussi les paquets JavaScript d'AssetMapper dans assets/vendor/ (non versionné).
+      - name: Installer les dépendances
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Audit de sécurité des dépendances
+        run: composer audit
+
+      - name: Lint du conteneur
+        run: php bin/console lint:container
+
+      - name: Lint Twig
+        run: php bin/console lint:twig templates/
+
+      - name: Lint YAML
+        run: php bin/console lint:yaml config/ --parse-tags
+
+      - name: Créer la base de test
+        run: php bin/console doctrine:database:create --if-not-exists
+
+      - name: Migrations
+        run: php bin/console doctrine:migrations:migrate -n
+
+      - name: Valider le schéma Doctrine
+        run: php bin/console doctrine:schema:validate
+
+      - name: PHPUnit
+        run: php bin/phpunit
+
+  image-preprod:
+    name: Image de préproduction (construction)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      # Construit les deux images de docker/Dockerfile.prod sans les publier : vérifie que composer install
+      # --no-dev, importmap:install, asset-map:compile et cache:warmup passent sans les dépendances de dev.
+      - name: Construire l'image PHP de préproduction
+        run: docker build --target php --file docker/Dockerfile.prod --tag mediator-php:ci .
+
+      - name: Construire l'image nginx de préproduction
+        run: docker build --target nginx --file docker/Dockerfile.prod --tag mediator-nginx:ci .

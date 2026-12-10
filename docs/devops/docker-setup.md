@@ -1,8 +1,8 @@
 # Stack Docker de développement
 
-> Étape 3 de `PLAN.md` (devops), complétée à l'étape 12 (2026-12-10) pour le worker, les ports et la base de test.
+> Étape 3 de `PLAN.md` (devops), complétée pour le worker, les ports, la base de test et les versions d'images épinglées (2026-12-10).
 > Source : `compose.yaml`, `docker/nginx/default.conf`, `docker/php/Dockerfile`, `docker/php/php.ini`, `docker/mariadb/docker-entrypoint-initdb.d/01-test-database.sh`.
-> Vue applicative : [overview.md](../architecture/overview.md).
+> Vue applicative : [overview.md](../architecture/overview.md). Préproduction : [vps-preprod.md](vps-preprod.md) (stack `compose.preprod.yaml`, distincte de celle-ci). CI : [github-actions.md](github-actions.md).
 
 Toutes les commandes PHP, Composer et Symfony s'exécutent **dans le conteneur `php`** (`docker compose exec php ...`). Pas de `symfony serve` ni de PHP hôte.
 
@@ -12,12 +12,12 @@ Toutes les commandes PHP, Composer et Symfony s'exécutent **dans le conteneur `
 
 | Service | Image | Rôle | Accès |
 | --- | --- | --- | --- |
-| `nginx` | `nginx:1.27-alpine` | Serveur HTTP. Front controller Symfony, transfert des `.php` vers `php:9000`, sert les uploads produits. Le code est monté en lecture seule. | http://localhost:8000 |
-| `php` | `tp-mediator-php:dev` (build de `docker/php`, `php:8.5-fpm`) | PHP-FPM, Composer, console Symfony. Extensions : intl, pdo_mysql, gd, zip, opcache, apcu. Port 9000 interne. | `docker compose exec php ...` |
+| `nginx` | `nginx:1.28.3-alpine` | Serveur HTTP. Front controller Symfony, transfert des `.php` vers `php:9000`, sert les uploads produits. Le code est monté en lecture seule. | http://localhost:8000 |
+| `php` | `tp-mediator-php:dev` (build de `docker/php`, `php:8.5.13-fpm`) | PHP-FPM, Composer, console Symfony. Extensions : intl, pdo_mysql, gd, zip, opcache, apcu. Port 9000 interne. | `docker compose exec php ...` |
 | `worker` | même image que `php` | Consommateur Messenger : `messenger:consume async --time-limit=3600 --memory-limit=128M -vv`. Traite les emails de confirmation. | logs : `docker compose logs -f worker` |
-| `database` | `mariadb:11.4` | Base applicative (`app`) et base de test (`app_test`). Volume `database_data`. Healthcheck : `php`, `worker` et `phpmyadmin` ne démarrent qu'une fois la base saine. | aucun port publié, accès via phpMyAdmin ou `docker compose exec database ...` |
-| `phpmyadmin` | `phpmyadmin:5` | Interface SQL de développement, connectée à `database`. | http://localhost:8081 |
-| `mailer` | `axllent/mailpit:latest` | Serveur SMTP de test (port 1025) et boîte de réception web (port 8025). | http://localhost:8025 |
+| `database` | `mariadb:11.4.14` | Base applicative (`app`) et base de test (`app_test`). Volume `database_data`. Healthcheck : `php`, `worker` et `phpmyadmin` ne démarrent qu'une fois la base saine. | aucun port publié, accès via phpMyAdmin ou `docker compose exec database ...` |
+| `phpmyadmin` | `phpmyadmin:5.2.3` | Interface SQL de développement, connectée à `database`. | http://localhost:8081 |
+| `mailer` | `axllent/mailpit:v1.34.1` | Serveur SMTP de test (port 1025) et boîte de réception web (port 8025). | http://localhost:8025 |
 
 Le worker utilise la même image que `php` (une seule construction), donc le même UID et les mêmes variables d'environnement (ancre YAML `php-env`).
 
@@ -142,3 +142,7 @@ Depuis Git Bash, ne pas écrire `--cd /home/...` : le chemin Linux est converti 
 - Pas de HTTPS en dev : les cookies `secure` et le checkout en HTTPS restent à valider en préproduction.
 - `FAKE_PAYMENT_ENABLED` doit valoir `0` hors bac à sable.
 - La stack est dédiée au développement : pas de configuration de production (volumes, secrets, réseau) dans ce fichier.
+
+## 10. Préproduction
+
+La préproduction n'utilise pas ce fichier. `compose.preprod.yaml` (images de production de `docker/Dockerfile.prod`, code copié dans l'image, secrets obligatoires, réseau fixe `172.30.0.0/24`, profils `deploy` et `mailpit`) est décrit dans [vps-preprod.md](vps-preprod.md). Les images sont construites par la CI : [github-actions.md](github-actions.md).

@@ -118,15 +118,15 @@ Le graphe complet et la configuration figurent dans [database-schema.md § 5](da
 - **Plafonds** : total de commande 100 000 € (`app.order_max_total_in_cents`), prix produit ≤ 99 990 € (`Product::MAX_PRICE_IN_CENTS`, pour qu'un exemplaire + port tienne sous le plafond), stock ≤ 100 000, quantité par ligne de panier ≤ 10.
 - **Stock** : décrément atomique conditionnel au paiement. L'ajustement administrateur passe par `StockManager::adjust()`, un `UPDATE` borné dans `[0 ; 100 000]`, sans lecture préalable.
 - **Uploads produits** : `Assert\Image` (2 Mo maximum, JPEG, PNG ou WebP, 4000 × 4000 px maximum, 16 Mpx maximum, fichier corrompu refusé). Nom opaque (`UniqidNamer`, le nom d'origine n'est jamais repris). Les fichiers ne sont jamais supprimés par Vich (`delete_on_update`/`delete_on_remove` à `false`, les snapshots s'y réfèrent). nginx ne sert sous `/uploads/products/` que les fichiers `jpg`, `jpeg`, `png`, `webp`, avec `X-Content-Type-Options: nosniff` ; tout le reste répond 404 et aucun fichier de ce chemin n'atteint PHP-FPM. `client_max_body_size` : 10 Mo côté nginx, 8 Mo côté PHP.
-- **Paiement factice** : désactivable par `FAKE_PAYMENT_ENABLED=0` (à mettre en préproduction et en production).
+- **Paiement factice** : activé par `FAKE_PAYMENT_ENABLED=1` en développement et en préproduction (décision du 2026-12-10) ; l'image de production force `0`.
 
-Points ouverts (détail dans `.claude/MEMORY.md`, « À faire ») : cookies `secure` explicites, `trusted_proxies` et `trusted_hosts`, `APP_SECRET` propre (`.env` le laisse vide, `.env.dev` contient une valeur de dev), en-têtes de sécurité nginx (HSTS, CSP). Le `confirm()` inline des transitions admin doit passer en Stimulus avant une CSP stricte.
+En préproduction, `TRUSTED_PROXIES`, `TRUSTED_HOSTS`, les secrets (variables obligatoires de `compose.preprod.yaml`), les en-têtes nginx et l'authentification HTTP basique du reverse proxy sont en place ; la checklist d'ouverture et les limites connues sont dans [vps-preprod.md](../devops/vps-preprod.md). Restent ouverts : CSP en mode rapport seulement, et le `confirm()` inline des transitions admin à passer en Stimulus avant une CSP stricte.
 
 ## 6. Stack et versions (vérifiées)
 
 | Brique | Version ou source |
 | --- | --- |
-| PHP | image `php:8.5-fpm` (`docker/php/Dockerfile`). `composer.json` déclare `php >=8.2` (écart, voir ci-dessous). |
+| PHP | image `php:8.5.13-fpm` (`docker/php/Dockerfile`, `docker/Dockerfile.prod`). `composer.json` exige `php >=8.5`. |
 | Framework | Symfony 7.4 (`symfony/workflow 7.4.*`, `symfony/rate-limiter 7.4.*`) |
 | Base de données | MariaDB 11.4, `serverVersion=11.4.0-MariaDB` ; UUID stocké en `BINARY(16)` |
 | ORM | Doctrine (migrations versionnées dans `migrations/`) |
@@ -143,7 +143,7 @@ Points ouverts (détail dans `.claude/MEMORY.md`, « À faire ») : cookies `sec
 - **Emails client** pour l'expédition, l'annulation et le remboursement (points reportés de l'audit de l'étape 11).
 - **Remboursement** : `refund` ne rappelle pas la passerelle et ne remet pas le stock en place (ADR 0003 ; point I2 de l'audit de l'étape 11).
 - **Traduction** : anglais, néerlandais et espagnol prévus ; les libellés sont en français.
-- **Intégration continue et préproduction** : pas de dossier `.github/` dans le dépôt à ce jour. Les documents `docs/devops/github-actions.md` et `docs/devops/vps-preprod.md` sont à rédiger.
+- **Intégration continue et préproduction** : workflow `.github/workflows/ci.yaml` (tests et construction des images, pas encore exécuté sur GitHub) et stack `compose.preprod.yaml` (images de `docker/Dockerfile.prod`, reverse proxy TLS de l'hôte). Voir [github-actions.md](../devops/github-actions.md) et [vps-preprod.md](../devops/vps-preprod.md).
 - **Annulation** : la transition `cancel` n'existe que depuis `pending_payment` (pas depuis `cart`, contrairement à une première esquisse du schéma).
 
 ## 8. Documentation liée
@@ -151,3 +151,5 @@ Points ouverts (détail dans `.claude/MEMORY.md`, « À faire ») : cookies `sec
 - [Schéma de la base de données](database-schema.md) : entités, colonnes, index, migrations, graphe du workflow.
 - [ADR](decisions/) : [0001 modèle de données](decisions/0001-modele-de-donnees.md), [0002 marque et sous-type](decisions/0002-marque-et-sous-type.md), [0003 commande et workflow](decisions/0003-commande-et-workflow-order-process.md).
 - [Docker de dev](../devops/docker-setup.md) : services, ports, premier lancement, commandes utiles.
+- [CI GitHub Actions](../devops/github-actions.md) : déclencheurs, jobs, épinglage des actions, reproduction en local.
+- [Préproduction sur VPS](../devops/vps-preprod.md) : architecture, variables, déploiement, sauvegarde, checklist d'ouverture.

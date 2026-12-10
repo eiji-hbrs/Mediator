@@ -4,6 +4,9 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
+- **2026-12-10 11:55** — Branche `feature/13-ci-preprod` (créée depuis `ea8934a` = contenu de la PR #11), changements non committés. Étape 13 faite : CI GitHub Actions + préprod générique durcie + documentation, audit `auditeur-securite` corrigé, `verificateur` OK (323 tests). Fiche `2026-12-10_11-55`.
+  - `origin/main` = `e0f0c47` (PR #11 : étape 12). Étapes 1 à 12 fusionnées ; le `main` local de l'utilisateur était encore à `84c7719`.
+  - Ensuite : commit, push (premier passage réel de la CI à surveiller), `/code-review`, PR. **Aucune mise en ligne sans permission explicite** ; pas encore de VPS.
 - **2026-12-10 11:13** — Branche `feature/12-qualite` (partie de `84c7719`), changements non committés. Étape 12 terminée : audit complet + corrections + tests (fiche `2026-12-10_10-19`), documentation (fiche `2026-12-10_10-25`), corrections du `/code-review` (fiche `2026-12-10_11-13`) ; `verificateur` OK, 323 tests.
   - `main` = `84c7719` (PR #10 : étape 11). Étapes 1 à 11 fusionnées.
   - Ensuite : committer et fusionner l'étape 12, puis étape 13 (CI + préprod). Ne rien lancer sans demande explicite de l'utilisateur.
@@ -29,7 +32,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Rendre la base de test reproductible : script d'init MariaDB (`docker/mariadb/`) qui crée `app_test` et donne les droits à `app` — agent `devops` (2026-12-08)
 - [x] Étape 7 : authentification + audit `auditeur-securite` + corrections M1/B3/I4/I5 — `verificateur` OK (2026-12-08)
 - [ ] Audit étape 7, reporté : B5 vérification d'email, I1 déconnexion en POST (plus tard) — B2, B4 corrigés et B6 fait (2026-12-10)
-- [ ] Préprod (audit étape 7) : cookies `secure`/`samesite`, `trusted_proxies`/`trusted_hosts`, `APP_SECRET` propre, en-têtes nginx (HSTS, CSP…)
+- [x] Préprod (audit étape 7, traité 2026-12-10 ; test HTTPS réel à faire sur le VPS) : cookies `secure`/`samesite`, `trusted_proxies`/`trusted_hosts`, `APP_SECRET` propre, en-têtes nginx (HSTS, CSP…)
 - [x] Remplacer le test `/admin` (règle `access_map`) par un vrai test 403/200 quand EasyAdmin sera installé ; `#[IsGranted('ROLE_ADMIN')]` sur le Dashboard (2026-12-09, `AccesAdminTest`)
 - [x] Étape 8 : panier de session + composants Live — `dev-symfony`, `testeur`, `verificateur` OK (2026-12-08)
 - [ ] Valider le panier dans un vrai navigateur (saisie `data-model` des quantités, compteur d'en-tête) — non couvert par PHPUnit
@@ -42,17 +45,20 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Ajouter `/nul` au `.gitignore` (fichier parasite créé par `curl -o /dev/null` lancé depuis Git Bash) (2026-12-09)
 - [x] Étape 11 : back-office EasyAdmin + transitions admin + audit (B1 dimensions d'image, B2 plafonds prix/stock et prix saisi en entier, B3 nginx uploads images seules + `nosniff`, B4 tests d'injection) — `admin-crud`, `dev-symfony`, `testeur`, `auditeur-securite`, `devops`, `verificateur` OK (2026-12-09)
 - [ ] Audit étape 11, reporté : I1 version de la commande dans le formulaire de transition ; I2 `refund` devra appeler la passerelle (Stripe) ; I3 routes `/admin/_ea_ui_kit` hors dev ; I4 garder au moins un admin ; (I5 corrigé 2026-12-10) ; `confirm()` inline à passer en Stimulus avant une CSP stricte ; emails client pour expédition/annulation/remboursement ; EasyAdmin ignore (sans erreur) les champs en trop (`allow_extra_fields`)
-- [ ] Préprod : répéter les en-têtes de sécurité nginx dans les locations `/uploads/products/` (règle d'héritage `add_header`) ; après une édition de `docker/nginx/default.conf`, `docker compose up -d --force-recreate nginx` (le bind mount d'un fichier ne suit pas un remplacement d'inode)
+- [x] Préprod (traité 2026-12-10, `docker/nginx/security-headers.conf`) : répéter les en-têtes de sécurité nginx dans les locations `/uploads/products/` (règle d'héritage `add_header`) ; après une édition de `docker/nginx/default.conf`, `docker compose up -d --force-recreate nginx` (le bind mount d'un fichier ne suit pas un remplacement d'inode)
 - [x] Test d'unicité de l'email en base (contrainte BDD, casse comprise) (2026-12-10, `UserRegistrationDoublonTest`)
 - [x] Étape 12, audit complet (M1 stock admin, B1 limite d'inscription, B2 plafond de commande, B3 cookies de session) + corrections + tests — `auditeur-securite`, `dev-symfony`, `testeur`, `verificateur` OK (2026-12-10)
-- [ ] Audit étape 12, pour l'étape 13 : I1 compose de préprod (`APP_ENV=prod`, `/_profiler` en 404, pas de phpMyAdmin/Mailpit publiés) ; I2 épingler les images Docker ; I5 vérifier `cache:clear --env=prod --no-dev` et ne jamais charger `AppStory` en préprod ; décider `FAKE_PAYMENT_ENABLED` en préprod (utilisateur) ; I4 éventuel rate limiter `checkout`
+- [x] Audit étape 12, pour l'étape 13 (traité 2026-12-10) : I1 compose de préprod (`APP_ENV=prod`, `/_profiler` en 404, pas de phpMyAdmin/Mailpit publiés) ; I2 épingler les images Docker ; I5 vérifier `cache:clear --env=prod --no-dev` et ne jamais charger `AppStory` en préprod ; décider `FAKE_PAYMENT_ENABLED` en préprod (utilisateur) ; I4 éventuel rate limiter `checkout`
 - [ ] Vérifier dans un vrai navigateur la garde d'en-têtes des LiveActions (désactivée par le bundle en environnement de test) et le cookie de session `SameSite=Lax; HttpOnly`
 - [x] Étape 12 : documentation (`overview.md`, `docker-setup.md`, `database-schema.md`, section « Documentation » du README) — agent `redacteur-docs` (2026-12-10)
 - [x] Écarts relevés par `redacteur-docs` : `CLAUDE.md` (six services, chemin WSL `/home/usawa/Mediator`, §1, §9) et `composer.json` `"php": ">=8.5"` — `verificateur` OK (2026-12-10)
 - [x] Mettre à jour `docs/architecture/database-schema.md` (§4.3 `shipping_in_cents`, §4.4 `product_brand`) et ajouter le graphe du workflow — agent `redacteur-docs` (2026-12-10)
-- [ ] Ajouter `.claude/settings.local.json` à `.gitignore` (à valider)
+- [ ] Ajouter `.claude/settings.local.json` à `.gitignore` (à valider ; rappelé par l'audit de l'étape 13)
+- [ ] Préprod réelle (quand l'utilisateur aura un VPS et donnera son accord) : suivre `docs/devops/vps-preprod.md` ; checklist : audit, checkout en HTTPS à travers le proxy TLS (audit 10 M3), limiteurs depuis deux IP, authentification basique au proxy ; vérifier SHA des actions, `mariadb-dump` dans l'image, `run --rm migrate` sans `--profile`
+- [ ] Audit étape 13, reporté (avant la production) : CSP réelle (nonce importmap, `confirm()` en Stimulus), adresses email dans les logs SMTP et le transport `failed` (audit 10 B6), utilisateur BDD distinct pour les migrations, images par digest, `read_only: true`, limiteur `checkout` si la préprod n'est pas protégée, commande `app:user:promote` + « garder au moins un admin »
 - [x] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs` (2026-12-10)
-- [ ] Mettre en place la CI GitHub Actions (préproduction)
+- [x] Mettre en place la CI GitHub Actions (2026-12-10, `.github/workflows/ci.yaml`) — à valider au premier push
+- [ ] Plus tard (après l'étape 13) : système de notes / avis sur les instruments — demandé par l'utilisateur le 2026-12-10, absent du cahier des charges. Choix à trancher avant de commencer : qui peut noter (client connecté ou acheteur ayant payé), étoiles 1–5 seules ou avec commentaire, modération (publication immédiate ou validation admin), affichage (moyenne sur la fiche, catalogue, tri). Enchaînement : `architecte` (entité + ADR) → `dev-symfony` → `migrations` → `testeur` → `auditeur-securite` → `verificateur`.
 
 ## Décisions
 
@@ -70,6 +76,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Ports de dev (2026-12-09) : tous publiés sur `127.0.0.1` ; phpMyAdmin sur **8081** (WampServer garde 8080 sur le poste, choix de l'utilisateur), défaut `${PMA_PORT:-8081}` dans `compose.yaml` ; écart assumé avec le cahier des charges (8080), qu'on ne modifie pas. Service `worker` (Messenger) ajouté.
 - Paiement (étape 10) : un produit désactivé après la commande n'est pas vendu au paiement (traité comme une rupture : `cancel`, « rien n'a été débité ») — choix de l'utilisateur, audit B4 (2026-12-09). En cas d'échec de paiement, retour à la page de paiement de la commande (pas au checkout, le panier étant vidé à l'étape 9) ; page factice activable par `FAKE_PAYMENT_ENABLED` et seulement si la passerelle active est la factice (audit H1).
 - Étape 12 (2026-12-10) : pas de PHPStan pour l'instant (choix de l'utilisateur) ; PHP-CS-Fixer non décidé. Ordre : audit complet → tests → documentation. Stock en édition admin par ajustement +/− atomique (`StockManager::adjust`, option a de l'audit M1) ; plafond de 100 000 € par commande, frais compris (`app.order_max_total_in_cents`) ; 5 inscriptions valides par heure et par IP (les formulaires invalides ne comptent pas) ; prix maximal d'un produit 99 990 € (`Product::MAX_PRICE_IN_CENTS`) pour rester commandable sous le plafond ; ajustement de stock admin dans la transaction du produit, avec jeton à usage unique contre la double soumission (choix validés par l'utilisateur, `/code-review`).
+- Étape 13 (2026-12-10, choix de l'utilisateur) : branche `feature/13-...` créée par l'utilisateur depuis `main` après fusion de l'étape 12 ; CI GitHub Actions d'abord, VPS plus tard (compose de préprod et `docs/devops/vps-preprod.md` génériques en attendant) ; la préprod **garde le paiement factice** (`FAKE_PAYMENT_ENABLED=1`), jamais en prod.
+- **Mise en ligne (2026-12-10, consigne de l'utilisateur) : ne jamais mettre le site en ligne (déploiement sur un VPS, exposition publique, push d'image vers un registre) sans sa permission explicite.** Les tests de préprod restent locaux, ports sur 127.0.0.1.
 - Options du modèle validées (ADR 0001, 2026-12-03) : Q1 enum `InstrumentFamily` (pas d'entité `Category`) ; Q2 adresse `ShippingAddress` embarquée dans `Order` ; Q3 URL `/produit/{uuid}/{slug}` (slug décoratif, 301) ; Q4 référence `CMD-AAAAMMJJ-XXXXXX` ; Q5 Vich `delete_on_update`/`delete_on_remove` à false ; Q6 prix TTC sans TVA ventilée ; Q7 compte obligatoire pour commander.
 
 ## Points ouverts
