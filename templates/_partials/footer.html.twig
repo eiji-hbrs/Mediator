@@ -1,0 +1,42 @@
+{# Pied de page : navigation, mentions « démo » (aucune identité d'entreprise inventée) et ouverture des dialogues légaux. #}
+{% set lien = 'font-body text-body-md text-light-on-surface-variant hover:text-light-primary' %}
+{% set lien_dialogue = 'text-left font-body text-body-md text-light-primary hover:underline' %}
+<footer class="site-footer bg-light-surface-container-highest border-t border-light-outline-variant text-light-on-surface" data-controller="dialog">
+    <div class="max-w-7xl mx-auto px-6 sm:px-8 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="flex flex-col gap-3">
+            <span class="font-headline text-headline-lg text-light-primary">{{ site_name }}</span>
+            <p class="font-body text-body-md text-light-on-surface-variant">Lyres, ukulélés, luths, guitares et harpes : une boutique d'instruments à cordes pincées.</p>
+        </div>
+
+        <nav class="flex flex-col gap-2" aria-label="Pied de page">
+            <h2 class="font-title text-title-md text-light-on-surface mb-1">Navigation</h2>
+            <a href="{{ path('app_home') }}" class="{{ lien }}">Accueil</a>
+            <a href="{{ path('app_catalog') }}" class="{{ lien }}">Instruments</a>
+            <a href="{{ path('app_brands') }}" class="{{ lien }}">Maisons</a>
+            <a href="{{ path('app_contact') }}" class="{{ lien }}">Contact</a>
+            <a href="{{ path('app_cart') }}" class="{{ lien }}">Panier</a>
+            {% if is_granted('IS_AUTHENTICATED') %}
+                <a href="{{ path('app_account') }}" class="{{ lien }}">Mon compte</a>
+            {% else %}
+                <a href="{{ path('app_login') }}" class="{{ lien }}">Connexion</a>
+            {% endif %}
+        </nav>
+
+        <div class="flex flex-col gap-2">
+            <h2 class="font-title text-title-md text-light-on-surface mb-1">Informations</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant">{{ demo_notice }}</p>
+            <button type="button" data-action="dialog#open" data-dialog-id-param="mentions" aria-haspopup="dialog" class="{{ lien_dialogue }}">Mentions légales (démo)</button>
+            <button type="button" data-action="dialog#open" data-dialog-id-param="cgv" aria-haspopup="dialog" class="{{ lien_dialogue }}">Conditions de vente (démo)</button>
+            <button type="button" data-action="dialog#open" data-dialog-id-param="donnees" aria-haspopup="dialog" class="{{ lien_dialogue }}">Données personnelles (démo)</button>
+        </div>
+    </div>
+    <div class="border-t border-light-outline-variant py-4 px-6 sm:px-8">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-light-on-surface-variant font-body text-body-md">
+            <span>{{ site_name }} — {{ demo_notice }}</span>
+            <span>Aucun paiement réel n'est effectué.</span>
+        </div>
+    </div>
+
+    {# Les dialogues sont dans le même élément que le contrôleur (cibles). #}
+    {{ include('_partials/legal_dialogs.html.twig') }}
+</footer>

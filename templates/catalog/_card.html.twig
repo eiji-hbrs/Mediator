@@ -1,18 +1,26 @@
-<article class="card">
-    <a class="card-link" href="{{ path('app_product_show', {id: product.id.toRfc4122, slug: product.slug}) }}">
-        {% if product.imageFilename %}
-            <img class="card-image" src="{{ product.imageFilename|imagine_filter('product_thumb') }}" alt="{{ product.name }}" width="300" height="300" loading="lazy">
-        {% else %}
-            <div class="card-image placeholder" role="img" aria-label="Aucune image pour {{ product.name }}"><span aria-hidden="true">♪</span></div>
-        {% endif %}
-        <div class="card-body">
-            <p class="card-family">{{ product.instrumentType.label }}</p>
-            <h2 class="card-title">{{ product.name }}</h2>
-            <p class="card-brand">{{ product.brand }}</p>
-            <p class="card-price">{{ product.priceInCents|price }}</p>
-            {% if product.stock == 0 %}
-                <p><span class="badge badge-out">Rupture de stock</span></p>
+{# Carte produit du catalogue : un seul lien (le titre), étendu à toute la carte. Pas de bouton « Ajouter » (ADR 0004 D14). #}
+<article class="card relative h-full bg-light-surface border border-light-outline-variant rounded-md overflow-hidden flex flex-col hover:border-light-primary transition-colors duration-state-change focus-within:ring-2 focus-within:ring-light-primary">
+    {% if product.imageFilename %}
+        <img class="h-52 w-full object-contain p-2 bg-white border-b border-light-outline-variant" src="{{ product.imageFilename|imagine_filter('product_card') }}" alt="{{ product.name }}" width="300" height="300" loading="lazy">
+    {% else %}
+        <div class="h-52 w-full flex items-center justify-center bg-light-surface-container text-light-on-surface-variant text-5xl border-b border-light-outline-variant" role="img" aria-label="Aucune image pour {{ product.name }}"><span aria-hidden="true">♪</span></div>
+    {% endif %}
+    <div class="p-6 flex flex-col gap-3 flex-1 justify-between">
+        <div class="flex flex-col gap-1">
+            <p class="card-family font-label text-label-md text-light-primary">{{ product.instrumentType.label }}</p>
+            <h3 class="card-title font-title text-title-lg text-light-on-surface">
+                <a href="{{ path('app_product_show', {id: product.id.toRfc4122, slug: product.slug}) }}" class="hover:text-light-primary focus:outline-none after:absolute after:inset-0">{{ product.name }}</a>
+            </h3>
+            <p class="card-brand font-body text-body-md text-light-on-surface-variant">{{ product.brand }}</p>
+            {% if product.summary %}
+                <p class="font-body text-body-md text-light-on-surface-variant">{{ product.summary }}</p>
             {% endif %}
         </div>
-    </a>
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-light-outline-variant">
+            <span class="card-price font-title text-title-md text-light-on-surface tabular-nums">{{ product.priceInCents|price }}</span>
+            {% if product.stock == 0 %}
+                <span class="badge-out inline-block px-2.5 py-0.5 rounded-full border border-light-error text-light-error bg-light-error-container font-label text-label-md">Rupture de stock</span>
+            {% endif %}
+        </div>
+    </div>
 </article>

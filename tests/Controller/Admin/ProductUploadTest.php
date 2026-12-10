@@ -290,7 +290,7 @@ final class ProductUploadTest extends WebTestCase
     }
 
     /**
-     * Le nom stocké est opaque (UniqidNamer) : le nom fourni par l'utilisateur
+     * Le nom stocké est opaque (Base64Namer) : le nom fourni par l'utilisateur
      * n'apparaît ni en base ni dans l'URL publique.
      */
     public function testNomStockeNeReprendPasLeNomOriginal(): void
@@ -304,6 +304,6 @@ final class ProductUploadTest extends WebTestCase
         $nom = (string) self::getContainer()->get(ProductRepository::class)->find($id)->getImageFilename();
         self::assertStringNotContainsString('ma-photo', $nom);
         self::assertStringNotContainsString('perso', $nom);
-        self::assertMatchesRegularExpression('/^[a-f0-9]+\.png$/', $nom);
+        self::assertMatchesRegularExpression('/^[A-Za-z0-9_-]{24}\.png$/', $nom);
     }
 }

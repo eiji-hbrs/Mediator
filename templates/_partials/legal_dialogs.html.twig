@@ -1,0 +1,54 @@
+{#
+ Dialogues légaux « démo » (ADR 0004 D11). Aucune identité d'entreprise n'est inventée : pas de société, de n° BCE/TVA,
+ d'adresse, de téléphone, d'éditeur ni d'hébergeur ; prix TTC sans TVA ventilée ; les marques citées ne sont pas des partenaires.
+#}
+{% embed '_partials/_legal_dialog.html.twig' with {id: 'mentions', eyebrow: demo_notice, title: 'Mentions légales (démo)'} %}
+    {% block content %}
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">1. Nature du site</h3>
+            <p class="mt-1">{{ site_name }} est un <strong>projet pédagogique</strong> ({{ demo_notice }}). Ce n'est pas un commerce réel : aucune entreprise, aucun vendeur ni aucun stock n'existent derrière ce site.</p>
+        </div>
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">2. Éditeur et hébergement</h3>
+            <p class="mt-1">Site réalisé dans un cadre d'apprentissage, sans activité commerciale. Aucune société, aucun numéro d'entreprise ni de TVA, aucune adresse ni aucun téléphone ne sont associés à ce site.</p>
+        </div>
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">3. Marques et images</h3>
+            <p class="mt-1">Les noms de marques d'instruments sont cités à titre d'exemple de catalogue ; elles ne sont ni partenaires ni informées de ce projet. Les noms de modèles et les descriptions sont fictifs.</p>
+        </div>
+    {% endblock %}
+{% endembed %}
+
+{% embed '_partials/_legal_dialog.html.twig' with {id: 'cgv', eyebrow: demo_notice, title: 'Conditions de vente (démo)'} %}
+    {% block content %}
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">1. Aucune vente réelle</h3>
+            <p class="mt-1">Les commandes passées sur ce site sont fictives : aucun instrument n'est expédié et aucun paiement réel n'est effectué. La page de paiement est une simulation.</p>
+        </div>
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">2. Prix</h3>
+            <p class="mt-1">Les prix sont exprimés en euros, toutes taxes comprises (TTC). La TVA n'est pas détaillée.</p>
+        </div>
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">3. Livraison simulée</h3>
+            <p class="mt-1">Un forfait de livraison de <strong>{{ shipping_flat_fee_in_cents|price }}</strong> par commande est appliqué, pour les pays proposés au moment de la commande : Belgique, France, Luxembourg, Pays-Bas et Espagne.</p>
+        </div>
+    {% endblock %}
+{% endembed %}
+
+{% embed '_partials/_legal_dialog.html.twig' with {id: 'donnees', eyebrow: demo_notice, title: 'Données personnelles (démo)'} %}
+    {% block content %}
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">1. Données saisies</h3>
+            <p class="mt-1">Seules les informations que vous saisissez sont enregistrées : les données de votre compte (nom, adresse email, mot de passe haché), vos commandes et adresses de livraison fictives, et les messages envoyés par le formulaire de contact.</p>
+        </div>
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">2. Usage</h3>
+            <p class="mt-1">Ces données ne servent qu'au fonctionnement de la démonstration. Elles ne sont ni vendues ni transmises à des tiers. Utilisez de préférence des données fictives.</p>
+        </div>
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">3. Effacement</h3>
+            <p class="mt-1">Les données peuvent être effacées à tout moment, sur simple demande à l'équipe du projet.</p>
+        </div>
+    {% endblock %}
+{% endembed %}

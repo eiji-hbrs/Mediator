@@ -7,6 +7,7 @@
 > Statut : **définitif** — options Q1 à Q7 validées par l'utilisateur le 2026-12-03 (voir § 9) ;
 > marque et sous-type (Q8, Q9) ajoutés le 2026-12-03 ; les variantes non retenues figurent en annexe A.
 > Ajouts depuis la conception : `customer_order.shipping_in_cents` et `order_item.product_brand` (ADR 0003, migration du 2026-12-08), table technique `messenger_messages` (migration du 2026-12-09).
+> Fiche produit enrichie (ADR 0004, migration `Version20261210132104` du 2026-12-10) : table `product_image` (galerie) et colonnes `reference`, `summary`, `origin`, `highlights`, `specifications` de `product`.
 
 Contexte technique vérifié dans `vendor/` et la configuration :
 
@@ -15,11 +16,12 @@ Contexte technique vérifié dans `vendor/` et la configuration :
   (`Symfony\Bridge\Doctrine\Types\UuidType`) est stocké en **`BINARY(16)`**.
 - Symfony Workflow 7.4 : le `MethodMarkingStore` sait lire et écrire une `BackedEnum`
   (conversion par `$type::from()` d'après le type du premier paramètre du setter).
-- Vich : mapping `products` (`public/uploads/products`, namer `UniqidNamer` depuis l'étape 11,
-  `delete_on_update` et `delete_on_remove` **à `false`** — décision Q5, pour que les
-  images référencées par les `OrderItem` survivent au remplacement de l'image produit).
-- Messenger : bus `command.bus` avec le middleware `doctrine_transaction` ; seul `SendOrderConfirmation`
-  passe par le transport `async` (Doctrine, table `messenger_messages`, `auto_setup=0`) ; les autres messages sont synchrones.
+- Vich : mappings `products` (image principale) et `product_gallery` (galerie), même dossier `public/uploads/products`,
+  namer `Base64Namer` (24 caractères). Mapping `products` : `delete_on_update` et `delete_on_remove` **à `false`**
+  (décision Q5, pour que les images référencées par les `OrderItem` survivent au remplacement de l'image produit).
+  Mapping `product_gallery` : à `true` (§ 4.2 ter).
+- Messenger : bus `command.bus` avec le middleware `doctrine_transaction` ; `SendOrderConfirmation` et `SendContactMessage`
+  passent par le transport `async` (Doctrine, table `messenger_messages`, `auto_setup=0`) ; les autres messages sont synchrones.
   En test, le transport est `in-memory://` et la table est exclue du schéma comparé (`doctrine.yaml`, `when@test`).
 
 ---
@@ -30,6 +32,7 @@ Contexte technique vérifié dans `vendor/` et la configuration :
 | --- | --- | --- | --- |
 | `App\Entity\User` | `user` | Compte client ou administrateur | UUIDv7 |
 | `App\Entity\Product` | `product` | Instrument vendu (stock, prix, image) | UUIDv7 |
+| `App\Entity\ProductImage` | `product_image` | Image de galerie d'une fiche produit (ADR 0004) | UUIDv7 |
 | `App\Entity\Order` | `customer_order` | Commande et son statut de workflow | UUIDv7 |
 | `App\Entity\OrderItem` | `order_item` | Ligne de commande figée (snapshot) | UUIDv7 |
 | `App\Entity\ShippingAddress` | *(embarquée dans `customer_order`)* | Adresse de livraison figée (Q2) | — |
@@ -44,14 +47,15 @@ Nommage des tables : la stratégie `underscore` est active (`doctrine.yaml`). `o
 
 ## 2. Diagramme
 
-Schéma réel après les quatre migrations (enums `InstrumentFamily` et `InstrumentType`, marque en texte, adresse
-embarquée, slug décoratif, référence lisible, frais de livraison et marque du snapshot).
+Schéma réel après les cinq migrations (enums `InstrumentFamily` et `InstrumentType`, marque en texte, adresse
+embarquée, slug décoratif, référence lisible, frais de livraison, marque du snapshot, fiche produit enrichie).
 
 ```mermaid
 erDiagram
     USER ||--o{ CUSTOMER_ORDER : "passe"
     CUSTOMER_ORDER ||--|{ ORDER_ITEM : "contient"
     PRODUCT |o--o{ ORDER_ITEM : "référence (SET NULL)"
+    PRODUCT ||--o{ PRODUCT_IMAGE : "galerie (CASCADE)"
 
     USER {
         binary16 id PK "UUIDv7"
@@ -64,9 +68,14 @@ erDiagram
     }
     PRODUCT {
         binary16 id PK "UUIDv7"
+        varchar32 reference UK "ex. MED-LYR-007"
         varchar150 name
         varchar170 slug "décoratif"
         text description
+        varchar200 summary "nullable, accroche carte"
+        varchar120 origin "nullable"
+        json highlights "liste {label, value}, 6 max"
+        json specifications "liste {label, value}, 20 max"
         varchar80 brand "marque, texte libre"
         varchar30 instrument_family "InstrumentFamily, dérivée du type"
         varchar30 instrument_type "InstrumentType"
@@ -75,6 +84,14 @@ erDiagram
         varchar255 image_filename "nullable, Vich"
         tinyint is_active
         datetime created_at
+        datetime updated_at
+    }
+    PRODUCT_IMAGE {
+        binary16 id PK "UUIDv7"
+        binary16 product_id FK "CASCADE"
+        varchar255 image_filename "Vich, mapping product_gallery"
+        varchar150 alt "nullable"
+        smallint position "unsigned, 0 à 99"
         datetime updated_at
     }
     CUSTOMER_ORDER {
@@ -168,7 +185,13 @@ Classe annotée `#[Vich\Uploadable]`.
 | `priceInCents` | `int` | `integer` unsigned | non | `Positive`, `LessThanOrEqual(Product::MAX_PRICE_IN_CENTS)` (9 999 000, soit 99 990 €) ; prix TTC, sans ventilation de TVA (Q6) |
 | `stock` | `int` | `integer` unsigned, défaut 0 | non | `PositiveOrZero`, `LessThanOrEqual(100 000)` ; **modifié côté vente uniquement par le `StockManager`** (§ 6) et par l'ajustement administrateur (`StockManager::adjust()`) |
 | `imageFilename` | `?string` | `string(255)` | oui | rempli par Vich (`fileNameProperty`) ; jamais de BLOB |
-| `imageFile` | `?File` | **non mappé** | — | `#[Vich\UploadableField(mapping: 'products', fileNameProperty: 'imageFilename')]` ; `Assert\Image(maxSize: '2M', mimeTypes: ['image/jpeg', 'image/png', 'image/webp'], maxWidth: 4000, maxHeight: 4000, maxPixels: 16 000 000, detectCorrupted: true)` |
+| `imageFile` | `?File` | **non mappé** | — | `#[Vich\UploadableField(mapping: 'products', fileNameProperty: 'imageFilename')]` + contrainte composée `#[ProductImageFile]` (`App\Validator\ProductImageFile`) : `Assert\Image` 2 Mo, JPEG / PNG / WebP, 4000 × 4000 px, 16 Mpx, fichier corrompu refusé. Même contrainte que `ProductImage::imageFile` (une seule définition). |
+| `reference` | `string` | `string(32)` **unique** (`uniq_product_reference`) | non | `NotBlank`, `Length(3..32)`, `Regex` `^[A-Z0-9]+(?:-[A-Z0-9]+)*\z` ; le setter met en majuscules et retire les espaces ; saisie par l'administrateur (convention de démo `MED-<CODE>-<NNN>`, ex. `MED-LYR-007`), modifiable. Migration : `UPPER(HEX(id))` pour les lignes existantes |
+| `summary` | `?string` | `string(200)` | oui | `Length(max: 200)` ; accroche de la carte catalogue (pas de troncature automatique de la description) |
+| `origin` | `?string` | `string(120)` | oui | `Length(max: 120)` ; texte libre (ex. « Allemagne ») ; masqué à l'affichage si vide |
+| `highlights` | `array` | `json`, non nul | non | liste ordonnée `list<{label, value}>` (pas un objet indexé par libellé) ; `Count(max: 6)` ; `label` 40 car. max, `value` 120 car. max ; le setter retire les espaces superflus et les paires vides, puis réindexe. Migration : `[]` |
+| `specifications` | `array` | `json`, non nul | non | même forme ; `Count(max: 20)` ; `label` 60 car. max, `value` 255 car. max. Migration : `[]` |
+| `images` | `Collection<ProductImage>` | `OneToMany(mappedBy: 'product', cascade: ['persist'], orphanRemoval: true)`, `#[ORM\OrderBy(['position' => 'ASC'])]` | — | pas de colonne ; `Count(max: 5)` (`Product::MAX_GALLERY_IMAGES`) et `Assert\Valid` ; `getGalleryFilenames()` renvoie l'image principale puis la galerie, sans doublon |
 | `isActive` | `bool` | `boolean`, défaut `true` | non | produit visible et achetable ; **retrait du catalogue sans suppression** |
 | `createdAt` | `\DateTimeImmutable` | `datetime_immutable` | non | constructeur |
 | `updatedAt` | `\DateTimeImmutable` | `datetime_immutable` | non | mis à jour par `setImageFile()` si un fichier est fourni (obligatoire pour que Vich détecte un changement d'image seule) et par `#[ORM\PreUpdate]` |
@@ -183,6 +206,36 @@ Contrainte de classe (ADR 0002, D9) : `#[Assert\Callback]` sur la méthode
 violation sur le chemin `instrumentType` : « Le type « {{ type }} » n'appartient pas à la
 famille « {{ famille }} ». » (libellés via `label()`). Les valeurs nulles relèvent des `NotNull`.
 Filet de sécurité contre un état écrit sans passer par le setter (réflexion, Foundry forcé, SQL).
+
+### 4.2 bis `ProductImage` — table `product_image` (galerie)
+
+Classe `#[Vich\Uploadable]`, entité modifiable (pas un snapshot). Créée par la migration `Version20261210132104` (ADR 0004, D1).
+
+| Propriété | Type PHP | Type Doctrine / colonne | Null | Validation / remarque |
+| --- | --- | --- | --- | --- |
+| `id` | `Uuid` | `uuid` PK | non | UUIDv7 au constructeur |
+| `product` | `Product` | `ManyToOne(inversedBy: 'images')`, `product_id` FK `onDelete: CASCADE` | non | la galerie disparaît avec son produit (lignes ; fichiers : § 4.2 ter) |
+| `imageFilename` | `string` | `string(255)` | non | nom de fichier seul (CLAUDE.md §4.1), rempli par Vich |
+| `imageFile` | `?File` | **non mappé** | — | `#[Vich\UploadableField(mapping: 'product_gallery', fileNameProperty: 'imageFilename')]` + `#[ProductImageFile]` ; `Assert\Callback` : une image sans fichier (ni nouveau ni existant) est refusée |
+| `alt` | `?string` | `string(150)` | oui | `Length(max: 150)` ; texte alternatif saisi ; à défaut, la vue affiche le nom du produit |
+| `position` | `int` | `smallint` unsigned | non | `Range(0..99)` ; ordre d'affichage |
+| `updatedAt` | `\DateTimeImmutable` | `datetime_immutable` | non | mis à jour par `setImageFile()` (détection de changement par Vich) |
+
+Index : `idx_product_image_position (product_id, position)` ; index de la FK `IDX_64617F034584665A (product_id)`.
+
+L'image principale reste `Product::imageFilename` (carte, première vue de la fiche, snapshot `OrderItem::productImage`) ;
+la galerie affiche l'image principale **puis** les `ProductImage`. Au total, une fiche montre 6 images au plus.
+Les images de démo sont partagées entre produits : le nom de fichier est la clé, pas l'entité.
+
+### 4.2 ter Fichiers image et Vich
+
+- **Mapping `products`** (image principale) : `delete_on_update` et `delete_on_remove` à `false` (Q5) ; les fichiers restent sur disque pour les snapshots de commande.
+- **Mapping `product_gallery`** (galerie) : `delete_on_update: true` et `delete_on_remove: true` ; le fichier d'une image retirée ou remplacée est supprimé du disque. Même dossier `public/uploads/products/` et même préfixe d'URL `/uploads/products`.
+- **Namer** : `Base64Namer` (24 caractères, générateur cryptographique), extension déduite du contenu ; le nom d'origine n'est jamais repris.
+- **Protection des fichiers `demo-*`** : `App\EventListener\ProtegerFichiersDemoListener` écoute `PRE_REMOVE` de Vich et annule la suppression d'un fichier dont le nom commence par `demo-`. Vich passe par cet événement aussi bien pour le remplacement (`clean`) que pour la suppression (`remove`). Les fichiers de démo sont partagés entre plusieurs fiches.
+- **Snapshots** : `OrderItem` ne copie que l'image principale ; une image de galerie retirée ou remplacée ne touche donc aucune commande.
+- **Limites connues** : la suppression d'un produit est désactivée dans le back-office (`ProductCrudController`) ; une suppression SQL directe d'un produit laisse ses fichiers de galerie sur disque (la ligne `product_image` part avec la FK `CASCADE`, pas le fichier).
+- **Image principale** : jamais supprimée (mapping `products`), y compris quand elle est remplacée.
 
 ### 4.3 `Order` — table `customer_order`
 
@@ -279,7 +332,7 @@ enum InstrumentFamily: string
 ```
 
 Méthodes : `label(): string` (libellé français ; traduction future par `instrument_family.<value>`),
-`group(): string` (`guitare` pour les trois guitares) pour un regroupement de navigation sans hiérarchie en base, et (ADR 0002)
+`group(): InstrumentGroup` (ADR 0004, D8 : groupe d'affichage parmi les 5 sections du catalogue, les trois guitares dans `Guitare`) pour un regroupement de navigation sans colonne en base, et (ADR 0002)
 `hasSubtypes(): bool` (faux pour les trois familles de guitare : leur type unique n'est pas réaffiché).
 
 ### 4.8 `App\Enum\InstrumentType` (ADR 0002)
@@ -430,7 +483,9 @@ l'édition EasyAdmin et impose de relire/rejouer en cas d'échec).
 | Table | Index / contrainte | Raison |
 | --- | --- | --- |
 | `user` | `UNIQ email` | connexion, unicité du compte |
-| `product` | `IDX (is_active, instrument_family)` (`idx_product_active_family`) | filtrage du catalogue (`?famille=`) ; inchangé par l'ADR 0002 |
+| `product` | `IDX (is_active, instrument_family)` (`idx_product_active_family`) | produits similaires de la fiche (`findRelatedActive()` : `is_active` + `instrument_family IN (...)`) ; l'ancien filtre `?famille=` du catalogue est retiré (ADR 0004, D7) |
+| `product` | `UNIQ reference` (`uniq_product_reference`) | référence lisible unique (ADR 0004, D3) |
+| `product_image` | `IDX (product_id, position)` (`idx_product_image_position`) ; `IDX product_id` (FK) | ordre de la galerie |
 | `product` | *(aucun index sur `brand` ni `instrument_type`)* | aucun filtre ne les utilise (ADR 0002, D7-D8) ; un filtre `?marque=` ajoutera `IDX (is_active, brand)` ; un filtre `?type=` remplacera l'index famille par `IDX (is_active, instrument_family, instrument_type)`, le dépôt filtrant alors sur la famille **et** le type |
 | `product` | `IDX (created_at)` (`idx_product_created_at`) | tri « nouveautés » |
 | `product` | `IDX slug` (`idx_product_slug`, non unique) | inutile au chargement (toujours par UUID), conservé car inoffensif |
@@ -447,6 +502,7 @@ Clés étrangères :
 | `customer_order.customer_id → user.id` | `RESTRICT` | un client ayant des commandes ne se supprime pas (anonymisation RGPD à prévoir plus tard) |
 | `order_item.order_id → customer_order.id` | `CASCADE` | les lignes n'existent pas sans commande |
 | `order_item.product_id → product.id` | `SET NULL` | l'historique survit à la suppression d'un produit grâce au snapshot |
+| `product_image.product_id → product.id` | `CASCADE` | la galerie n'existe pas sans sa fiche (fichiers : § 4.2 ter) |
 | `product` (aucune FK) | — | famille portée par l'enum `instrument_family` |
 
 Aucune contrainte `CHECK` manuelle : `unsigned` couvre les valeurs négatives et Doctrine ne
@@ -469,6 +525,9 @@ compare pas les `CHECK` (elles seraient invisibles pour `doctrine:schema:validat
    que par `setInstrumentType()` et la cohérence est contrôlée par `Assert\Callback` (ADR 0002).
 10. `Product::brand` est non vide, sans espaces en bord ni espaces multiples ; sa casse est
     celle saisie.
+11. `Product::reference` est unique, en majuscules, au format `^[A-Z0-9]+(?:-[A-Z0-9]+)*$` (3 à 32 caractères).
+12. Une fiche a au plus 5 `ProductImage` (galerie) ; `highlights` 6 paires au plus, `specifications` 20 au plus ; chaque
+    paire est `{label, value}` (chaînes non vides, bornes de longueur) et la liste est réindexée.
 
 ## 9. Choix validés (2026-12-03)
 
@@ -478,7 +537,7 @@ compare pas les `CHECK` (elles seraient invisibles pour `doctrine:schema:validat
 | Q2 | Adresse de livraison | embarquable `ShippingAddress` dans `Order` | colonnes `customer_order.shipping_*` |
 | Q3 | Slug produit | `/produit/{id}/{slug}`, slug décoratif, 301 si différent | colonne `product.slug` non unique |
 | Q4 | Référence de commande | `CMD-AAAAMMJJ-XXXXXX` | colonne `customer_order.reference` unique |
-| Q5 | Images Vich | `delete_on_update: false`, `delete_on_remove: false` (mapping `products`) | aucune colonne ; `config/packages/vich_uploader.yaml` |
+| Q5 | Images Vich | `delete_on_update: false`, `delete_on_remove: false` (mapping `products`) ; galerie `product_gallery` supprimée du disque (ADR 0004, D1) | aucune colonne ; `config/packages/vich_uploader.yaml` |
 | Q6 | Prix et TVA | prix TTC, sans ventilation | aucune colonne de TVA |
 | Q7 | Commande sans compte | compte obligatoire | `customer_order.customer_id` non nul |
 | Q8 | Marque | texte libre `brand` sur `Product`, pas d'entité `Brand` | colonne `product.brand VARCHAR(80)` non nulle, sans index ; copie `order_item.product_brand` (ADR 0003, D4) |
@@ -499,6 +558,7 @@ Une migration par évolution, générée par `make:migration`, relue, appliquée
 | `Version20261203104808` | marque et sous-type (ADR 0002) : `product.brand` et `product.instrument_type` ajoutés, remplis (`'À renseigner'` et type par défaut de la famille) puis passés en `NOT NULL` |
 | `Version20261208144612` | ADR 0003 : `customer_order.shipping_in_cents` et `order_item.product_brand` (`NOT NULL`) |
 | `Version20261209095359` | table `messenger_messages` (transport `async`, § 4.9) |
+| `Version20261210132104` | fiche produit enrichie (ADR 0004) : table `product_image` (FK `CASCADE`, index `(product_id, position)`) ; `product.reference` (nullable, remplie par `UPPER(HEX(id))`, puis `NOT NULL` et `UNIQUE`), `summary`, `origin`, `highlights` et `specifications` (JSON remplis `[]`, puis `NOT NULL`). Non destructive ; `down()` symétrique |
 
 Le remplissage de la migration « marque et sous-type » est provisoire : la base de dev est rechargée par
 `doctrine:fixtures:load -n`. Vérifications : `doctrine:schema:validate`, `doctrine:migrations:migrate prev` puis `migrate` (test du `down()`).

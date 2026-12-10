@@ -17,40 +17,45 @@ final class CatalogControllerTest extends WebTestCase
     use Factories;
     use ResetDatabase;
 
-    public function testLaListeAfficheDesProduits(): void
+    public function testLeCatalogueAfficheTousLesProduitsActifsSurUnePage(): void
     {
         $client = self::createClient();
         AppStory::load();
+        $attendus = ProductFactory::repository()->count(['isActive' => true]);
 
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/instruments');
 
         self::assertResponseIsSuccessful();
-        self::assertCount(12, $crawler->filter('article.card'), 'La première page doit contenir 12 produits.');
+        self::assertCount($attendus, $crawler->filter('article.card'), 'Tous les produits actifs sont sur la même page.');
+        self::assertCount(5, $crawler->filter('section[data-group]'), 'Cinq sections, une par groupe.');
         self::assertSelectorExists('.badge-out', 'Au moins un produit est en rupture de stock.');
-        self::assertSelectorExists('nav.pagination');
+        self::assertSelectorNotExists('nav.pagination', 'Le catalogue n\'est plus paginé.');
     }
 
-    public function testLeFiltreParFamilleNeMontreQueCetteFamille(): void
+    public function testChaqueSectionNeContientQueLesProduitsDeSonGroupe(): void
     {
         $client = self::createClient();
         AppStory::load();
 
-        $crawler = $client->request('GET', '/?famille=ukulele');
+        $crawler = $client->request('GET', '/instruments');
 
         self::assertResponseIsSuccessful();
-        self::assertGreaterThan(0, $crawler->filter('article.card')->count());
-        foreach ($crawler->filter('.card-family') as $noeud) {
+        $ukuleles = $crawler->filter('section#ukulele .card-family');
+        self::assertGreaterThan(0, $ukuleles->count());
+        foreach ($ukuleles as $noeud) {
             self::assertStringStartsWith('Ukulélé', trim($noeud->textContent), 'Seuls les sous-types de la famille Ukulélé sont attendus.');
         }
     }
 
-    public function testUneFamilleInvalideRepond404(): void
+    public function testLesAnciensParametresDeFiltreEtDePaginationSontIgnores(): void
     {
         $client = self::createClient();
+        ProductFactory::createOne(['name' => 'Harpe visible', 'isActive' => true]);
 
-        $client->request('GET', '/?famille=trompette');
+        $client->request('GET', '/instruments?famille=trompette&page=9');
 
-        self::assertResponseStatusCodeSame(404);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main', 'Harpe visible');
     }
 
     public function testLaListeMasqueLesProduitsInactifs(): void
@@ -59,7 +64,7 @@ final class CatalogControllerTest extends WebTestCase
         ProductFactory::createOne(['name' => 'Produit masqué', 'isActive' => false]);
         ProductFactory::createOne(['name' => 'Produit visible', 'isActive' => true]);
 
-        $client->request('GET', '/');
+        $client->request('GET', '/instruments');
 
         self::assertSelectorTextContains('main', 'Produit visible');
         self::assertSelectorTextNotContains('main', 'Produit masqué');
@@ -94,7 +99,7 @@ final class CatalogControllerTest extends WebTestCase
             'isActive' => true,
         ]);
 
-        $client->request('GET', '/');
+        $client->request('GET', '/instruments');
 
         self::assertSelectorTextContains('article.card .card-brand', 'Kala');
         self::assertSelectorTextContains('article.card .card-family', 'Ukulélé ténor');

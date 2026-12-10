@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Assets;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
@@ -31,6 +32,12 @@ final class DashboardController extends AbstractDashboardController
             ->setTitle('Mediator — Administration');
     }
 
+    /** Stimulus seul (contrôleur `confirm` des transitions) ; pas le CSS Tailwind du site, EasyAdmin garde son thème. */
+    public function configureAssets(): Assets
+    {
+        return Assets::new()->addAssetMapperEntry('admin');
+    }
+
     public function configureMenuItems(): iterable
     {
         yield MenuItem::linkToDashboard('Tableau de bord', 'fa fa-gauge');
@@ -38,6 +45,6 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(OrderCrudController::class, 'Commandes', 'fa fa-receipt');
         yield MenuItem::linkTo(UserCrudController::class, 'Utilisateurs', 'fa fa-users');
         yield MenuItem::section();
-        yield MenuItem::linkToRoute('Retour au site', 'fa fa-arrow-left', 'app_catalog');
+        yield MenuItem::linkToRoute('Retour au site', 'fa fa-arrow-left', 'app_home');
     }
 }

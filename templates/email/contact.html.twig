@@ -1,0 +1,13 @@
+{% extends 'email/_layout.html.twig' %}
+
+{% block titre %}Nouveau message de contact{% endblock %}
+
+{% block contenu %}
+    <h1 style="margin:0 0 16px 0;font-size:22px;line-height:28px;color:#7E4881;">Nouveau message de contact</h1>
+    <p style="margin:0 0 12px 0;"><strong>Objet :</strong> {{ message.subject.label }}</p>
+    <p style="margin:0 0 12px 0;"><strong>De :</strong> {{ nom }} &lt;{{ message.email }}&gt;{% if message.phone %}<br><strong>Téléphone :</strong> {{ message.phone }}{% endif %}</p>
+    <hr style="border:0;border-top:1px solid #D8C8D4;margin:16px 0;">
+    <p style="margin:0 0 12px 0;">{{ message.message|nl2br }}</p>
+    <hr style="border:0;border-top:1px solid #D8C8D4;margin:16px 0;">
+    <p style="margin:0;font-size:12px;color:#4E444D;">Répondre à cet email écrit directement au visiteur (Reply-To).</p>
+{% endblock %}

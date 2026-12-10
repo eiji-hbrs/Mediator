@@ -15,7 +15,7 @@ final class SecurityController extends AbstractController
     public function login(AuthenticationUtils $authenticationUtils): Response
     {
         if ($this->getUser() !== null) {
-            return $this->redirectToRoute('app_catalog');
+            return $this->redirectToRoute('app_home');
         }
 
         return $this->render('security/login.html.twig', [

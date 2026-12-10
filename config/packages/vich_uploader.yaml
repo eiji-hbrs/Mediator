@@ -7,9 +7,26 @@ vich_uploader:
         products:
             uri_prefix: /uploads/products
             upload_destination: '%kernel.project_dir%/public/uploads/products'
-            # Nom opaque (identifiant unique + extension déduite du contenu) : le nom d'origine n'est jamais repris
-            namer: Vich\UploaderBundle\Naming\UniqidNamer
+            # Nom aléatoire (24 caractères, générateur cryptographique), extension déduite du contenu : le nom
+            # d'origine n'est jamais repris et le nom ne se devine pas (audit étape 14, remplace UniqidNamer)
+            namer:
+                service: Vich\UploaderBundle\Naming\Base64Namer
+                options: { length: 24 }
             inject_on_load: false
             # Images conservées : les lignes de commande (snapshot) y font référence
             delete_on_update: false
             delete_on_remove: false
+
+        # Galerie (ProductImage) : même dossier et même préfixe d'URL que l'image principale, mais les fichiers
+        # retirés ou remplacés sont supprimés du disque (ils ne sont pas référencés par le snapshot des commandes).
+        # Les fichiers de démo `demo-*` sont protégés par App\EventListener\ProtegerFichiersDemoListener.
+        product_gallery:
+            uri_prefix: /uploads/products
+            upload_destination: '%kernel.project_dir%/public/uploads/products'
+            # Nom aléatoire (24 caractères, générateur cryptographique), extension déduite du contenu
+            namer:
+                service: Vich\UploaderBundle\Naming\Base64Namer
+                options: { length: 24 }
+            inject_on_load: false
+            delete_on_update: true
+            delete_on_remove: true

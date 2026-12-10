@@ -15,6 +15,12 @@ framework:
             limit: 5
             interval: '1 hour'
             cache_pool: cache.registration_limiter
+        # Formulaire de contact : 5 messages valides par heure et par IP (consommé après validation).
+        contact:
+            policy: sliding_window
+            limit: 5
+            interval: '1 hour'
+            cache_pool: cache.contact_limiter
 
     #esi: true
     #fragments: true

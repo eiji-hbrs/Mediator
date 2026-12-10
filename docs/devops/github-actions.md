@@ -60,6 +60,9 @@ Doctrine ajoute `_test` au nom de la base en environnement de test (`dbname_suff
 | Cache Composer | `actions/cache`, clé `composer-<OS>-<hash de composer.lock>` | évite de retélécharger les paquets à chaque run |
 | Valider `composer.json` | `composer validate --strict` | détecte un `composer.lock` désynchronisé ou un `composer.json` incohérent |
 | Installer les dépendances | `composer install --prefer-dist --no-progress --no-interaction` | les scripts Composer téléchargent aussi les paquets JavaScript d'AssetMapper dans `assets/vendor/` (non versionné) : accès réseau requis |
+| Cache du binaire Tailwind | `actions/cache`, chemin `var/tailwind/<version>`, clé `tailwind-<OS>-<version>` | évite de retélécharger le binaire (environ 40 Mo) ; un cache altéré est rejeté par la vérification suivante |
+| Installer et vérifier Tailwind | `docker/tailwind/install.sh "$TAILWIND_VERSION"` (`TAILWIND_VERSION: v3.4.19`) | télécharge le binaire si absent, **vérifie sa SHA-256** (empreinte épinglée dans `docker/tailwind/`) avant toute exécution |
+| Compiler le CSS | `php bin/console tailwind:build` | produit `var/tailwind/app.built.css`. Indispensable avant les lints et PHPUnit : sans CSS compilé, le rendu des pages échoue (`importmap('app')`). |
 | Audit | `composer audit` | vulnérabilités connues des dépendances. Un nouvel avis de sécurité peut faire échouer le job sans modification du code. |
 | Lint conteneur | `php bin/console lint:container` | services et injections cohérents |
 | Lint Twig | `php bin/console lint:twig templates/` | syntaxe des gabarits |
@@ -80,7 +83,7 @@ docker build --target php   --file docker/Dockerfile.prod --tag mediator-php:ci 
 docker build --target nginx --file docker/Dockerfile.prod --tag mediator-nginx:ci .
 ```
 
-Le job ne publie rien : il vérifie que `docker/Dockerfile.prod` se construit, c'est-à-dire que `composer install --no-dev`, `importmap:install`, `asset-map:compile` et `cache:warmup` réussissent sans les dépendances de dev. La construction échoue aussi si une étape `RUN` échoue. Pour la construction locale, voir [vps-preprod.md](vps-preprod.md).
+Le job ne publie rien : il vérifie que `docker/Dockerfile.prod` se construit, c'est-à-dire que `composer install --no-dev`, la vérification du binaire Tailwind (`docker/tailwind/install.sh`), `importmap:install`, `tailwind:build --minify`, `asset-map:compile` et `cache:warmup` réussissent sans les dépendances de dev. Le binaire Tailwind est supprimé de l'image (`rm -rf var/tailwind`) : seul le CSS compilé y reste, dans `public/assets/`. La construction échoue aussi si une étape `RUN` échoue. Pour la construction locale, voir [vps-preprod.md](vps-preprod.md).
 
 ## 6. Actions épinglées par SHA
 
@@ -113,6 +116,8 @@ Le conteneur `php` de dev joue le rôle du runner. Les commandes de test passent
 docker compose up -d --build
 docker compose exec php composer validate --strict
 docker compose exec php composer audit
+docker compose exec php sh docker/tailwind/install.sh v3.4.19 .
+docker compose exec php php bin/console tailwind:build
 docker compose exec php php bin/console lint:container
 docker compose exec php php bin/console lint:twig templates/
 docker compose exec php php bin/console lint:yaml config/ --parse-tags
@@ -132,6 +137,9 @@ docker build --target nginx --file docker/Dockerfile.prod --tag mediator-nginx:c
 Écarts avec le runner : la base de dev a les droits de l'utilisateur `app` (le script `docker/mariadb/` crée `app_test`) ; la version de PHP vient de l'image `php:8.5.13-fpm`. Le job CI, lui, installe PHP 8.5 avec `setup-php`.
 
 ## 9. Validé au premier push (2026-12-10)
+
+Le premier passage vert (`a575450`) ne contient **pas** les étapes Tailwind (§ 4, « Cache du binaire Tailwind », « Installer et vérifier Tailwind », « Compiler le CSS ») : elles sont ajoutées par l'étape 14 et **restent à valider** par un nouveau run GitHub après la prochaine poussée.
+
 
 Ces points ne pouvaient être vérifiés qu'en exécution réelle sur GitHub ; tous sont passés au premier run :
 

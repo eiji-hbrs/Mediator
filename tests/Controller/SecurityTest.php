@@ -94,6 +94,25 @@ final class SecurityTest extends WebTestCase
         self::assertNull(self::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'diff@example.test']));
     }
 
+    /** Non-régression : des champs vides donnaient une erreur 500 (null affecté à une propriété string). */
+    public function testInscriptionAvecChampsVidesRenvoie422SansErreur500(): void
+    {
+        $client = $this->creerClient();
+        $client->request('GET', '/inscription');
+        $client->submitForm("S'inscrire", [
+            'registration_form[firstName]' => '',
+            'registration_form[lastName]' => '',
+            'registration_form[email]' => '',
+            'registration_form[plainPassword][first]' => '',
+            'registration_form[plainPassword][second]' => '',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Veuillez saisir votre prénom.');
+        self::assertSelectorTextContains('body', 'Veuillez saisir votre nom.');
+        self::assertSelectorTextContains('body', 'Veuillez saisir votre email.');
+    }
+
     public function testConnexionReussie(): void
     {
         $client = $this->creerClient();

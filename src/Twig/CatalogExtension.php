@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Enum\InstrumentFamily;
+use App\Enum\InstrumentGroup;
+use App\Service\CatalogOverview;
+use Symfony\Component\String\Slugger\AsciiSlugger;
 use Symfony\Component\Intl\Countries;
 use Twig\Attribute\AsTwigFilter;
 use Twig\Attribute\AsTwigFunction;
@@ -12,6 +15,10 @@ use Twig\Attribute\AsTwigFunction;
 /** Affichage du catalogue : prix (centimes -> euros) et familles de navigation. */
 final class CatalogExtension
 {
+    public function __construct(private readonly CatalogOverview $overview)
+    {
+    }
+
     /**
      * Formate des centimes en euros à la française (ex. 189000 -> « 1 890,00 € »).
      * Arithmétique entière uniquement : aucune valeur flottante.
@@ -39,5 +46,30 @@ final class CatalogExtension
     public function families(): array
     {
         return InstrumentFamily::cases();
+    }
+
+    /** @return list<InstrumentGroup> les 5 groupes d'instruments (menu et sections du catalogue) */
+    #[AsTwigFunction('instrument_groups')]
+    public function groups(): array
+    {
+        return $this->overview->groups();
+    }
+
+    /**
+     * Marques des produits actifs par groupe (menu « Maisons »).
+     *
+     * @return array<string, list<array{name: string, family: string}>>
+     */
+    #[AsTwigFunction('catalog_brands')]
+    public function brands(): array
+    {
+        return $this->overview->brandsByGroup();
+    }
+
+    /** Identifiant d'ancre ASCII (« Maison Camac » -> « maison-camac »). */
+    #[AsTwigFilter('slug')]
+    public function slug(string $texte): string
+    {
+        return strtolower((new AsciiSlugger('fr'))->slug($texte)->toString());
     }
 }

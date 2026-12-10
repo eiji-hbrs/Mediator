@@ -1,30 +1,69 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ famille ? famille.label : 'Catalogue' }}{% endblock %}
+{% block title %}Instruments{% endblock %}
 
-{% block body %}
-    <h1>{{ famille ? famille.label : 'Tous nos instruments' }}</h1>
-    <p class="muted">{{ page.total }} produit{{ page.total > 1 ? 's' : '' }}</p>
+{# Catalogue sur une page : sections par groupe (ancres #<groupe>) filtrées côté navigateur par le contrôleur Stimulus `catalog-filter`. #}
+{% block conteneur %}
+    {% set total = 0 %}
+    {% for produits in sections %}{% set total = total + produits|length %}{% endfor %}
+    {% set bouton = 'px-5 py-2.5 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:bg-light-primary-container aria-pressed:bg-light-primary aria-pressed:border-light-primary aria-pressed:text-light-on-primary font-label text-label-lg transition-colors duration-state-change' %}
 
-    {% if page.items is empty %}
-        <p class="empty">Aucun produit ne correspond à votre sélection pour le moment.</p>
-    {% else %}
-        <div class="grid">
-            {% for product in page.items %}
-                {{ include('catalog/_card.html.twig', {product: product}) }}
+    <div data-controller="catalog-filter" data-action="hashchange@window->catalog-filter#fromHash">
+        <section class="bg-light-surface-container-low border-b border-light-outline-variant">
+            <div class="max-w-7xl mx-auto px-4 sm:px-8 py-12 flex flex-col gap-6">
+                <div class="flex flex-col gap-2">
+                    <span class="font-label text-label-md text-light-primary uppercase tracking-widest">Catalogue complet</span>
+                    <h1 class="font-headline text-display-lg text-light-on-surface">Tous nos instruments</h1>
+                    <p class="font-body text-body-lg text-light-on-surface-variant max-w-prose">
+                        Explorez nos cinq familles d'instruments à cordes pincées.
+                    </p>
+                </div>
+
+                {# Les commandes du filtre n'ont de sens qu'avec JavaScript : masquées tant que le contrôleur n'est pas connecté. #}
+                <div hidden data-catalog-filter-target="controls" class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-3" role="group" aria-label="Filtrer par famille">
+                        <button type="button" data-catalog-filter-target="button" data-filter="all" data-action="catalog-filter#select" aria-pressed="true" class="{{ bouton }}">Toutes les familles</button>
+                        {% for groupe in groups %}
+                            <button type="button" data-catalog-filter-target="button" data-filter="{{ groupe.value }}" data-action="catalog-filter#select" aria-pressed="false" class="{{ bouton }}">{{ groupe.label }}</button>
+                        {% endfor %}
+                    </div>
+
+                    <label class="flex items-center gap-3">
+                        <span class="font-label text-label-md text-light-on-surface-variant">Famille :</span>
+                        <select data-catalog-filter-target="select" data-action="catalog-filter#choose" class="px-4 py-2.5 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-lg focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                            <option value="all">Toutes les familles</option>
+                            {% for groupe in groups %}
+                                <option value="{{ groupe.value }}">{{ groupe.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface-variant" role="status" aria-live="polite" data-catalog-filter-target="status">{{ total }} instrument{{ total > 1 ? 's' : '' }}</p>
+            </div>
+        </section>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 py-16 flex flex-col gap-16">
+            {% if total == 0 %}
+                <p class="empty text-center font-body text-body-lg text-light-on-surface-variant">Aucun instrument n'est disponible pour le moment.</p>
+            {% endif %}
+            {% for groupe in groups %}
+                {% set produits = sections[groupe.value] %}
+                <section id="{{ groupe.value }}" data-catalog-filter-target="section" data-group="{{ groupe.value }}" data-count="{{ produits|length }}" aria-labelledby="titre-{{ groupe.value }}" class="flex flex-col gap-6 scroll-mt-24 lg:scroll-mt-44">
+                    <div class="border-b border-light-outline-variant pb-4">
+                        <h2 id="titre-{{ groupe.value }}" class="font-headline text-headline-lg text-light-primary">{{ groupe.label }}</h2>
+                        <p class="font-body text-body-md text-light-on-surface-variant">{{ groupe.tagline }}</p>
+                    </div>
+                    {% if produits is empty %}
+                        <p class="empty font-body text-body-md text-light-on-surface-variant">Aucun instrument de cette famille pour le moment.</p>
+                    {% else %}
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+                            {% for product in produits %}
+                                {{ include('catalog/_card.html.twig', {product: product}) }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </section>
             {% endfor %}
         </div>
-    {% endif %}
-
-    {% if page.pages > 1 %}
-        <nav class="pagination" aria-label="Pagination">
-            {% if page.hasPrevious %}
-                <a rel="prev" href="{{ path('app_catalog', {famille: famille ? famille.value : null, page: page.page - 1}) }}">&larr; Précédent</a>
-            {% endif %}
-            <span>Page {{ page.page }} sur {{ page.pages }}</span>
-            {% if page.hasNext %}
-                <a rel="next" href="{{ path('app_catalog', {famille: famille ? famille.value : null, page: page.page + 1}) }}">Suivant &rarr;</a>
-            {% endif %}
-        </nav>
-    {% endif %}
+    </div>
 {% endblock %}

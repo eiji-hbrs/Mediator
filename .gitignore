@@ -40,3 +40,11 @@
 
 # Variables de la préproduction (secrets) : seul .env.preprod.dist est versionné
 /.env.preprod.local
+
+# Fichiers de métadonnées Windows (téléchargements via WSL)
+*:Zone.Identifier
+
+# Pages HTML brutes exportées par Stitch (base64, ~20 Mo) : gardées en local, non versionnées (choix du 2026-12-10)
+/design/stitch/**/code.html
+# Métadonnées Windows « Zone.Identifier » (le « : » devient U+F03A sous WSL)
+*Zone.Identifier

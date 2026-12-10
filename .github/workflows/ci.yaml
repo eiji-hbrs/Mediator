@@ -26,6 +26,8 @@ jobs:
 
     env:
       APP_ENV: test
+      # Version du binaire Tailwind CSS (doit correspondre à binary_version et à docker/tailwind/*.sha256).
+      TAILWIND_VERSION: v3.4.19
       # Mot de passe root jetable du service MariaDB de ce job (ce n'est pas un secret : la base disparaît avec le job).
       # Doctrine ajoute « _test » au nom de la base en environnement de test : on travaille donc sur « app_test ».
       DATABASE_URL: mysql://root:ci_root_password@127.0.0.1:3306/app?serverVersion=11.4.0-MariaDB&charset=utf8mb4
@@ -83,6 +85,23 @@ jobs:
       # aussi les paquets JavaScript d'AssetMapper dans assets/vendor/ (non versionné).
       - name: Installer les dépendances
         run: composer install --prefer-dist --no-progress --no-interaction
+
+      # Binaire autonome Tailwind CSS (sans Node.js). Le cache est indexé sur la version ; même en cas de cache
+      # restauré, l'étape suivante revérifie la SHA-256 (un cache altéré est rejeté puis retéléchargé).
+      # La version doit rester alignée sur binary_version (config/packages/symfonycasts_tailwind.yaml).
+      - name: Cache du binaire Tailwind
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: var/tailwind/${{ env.TAILWIND_VERSION }}
+          key: tailwind-${{ runner.os }}-${{ env.TAILWIND_VERSION }}
+
+      # Empreinte épinglée dans le dépôt (docker/tailwind/) : vérifiée AVANT toute exécution du binaire.
+      - name: Installer et vérifier le binaire Tailwind (SHA-256)
+        run: docker/tailwind/install.sh "$TAILWIND_VERSION"
+
+      # Indispensable avant les lints et PHPUnit : sans CSS compilé, le rendu des pages échoue.
+      - name: Compiler le CSS (Tailwind)
+        run: php bin/console tailwind:build
 
       - name: Audit de sécurité des dépendances
         run: composer audit

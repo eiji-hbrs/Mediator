@@ -1,0 +1,102 @@
+{% extends 'base.html.twig' %}
+{% from '_partials/_macros.html.twig' import icon %}
+
+{% block title %}Accueil — instruments à cordes pincées{% endblock %}
+
+{# Accueil : sections pleine largeur, donc le conteneur par défaut est remplacé. #}
+{% block conteneur %}
+    {# Introduction : une citation d'artiste (auteur seul, aucune source inventée) et l'image d'accueil. #}
+    <section class="bg-light-surface-container-low border-b border-light-outline-variant">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            <div class="lg:col-span-7 flex flex-col gap-6">
+                <h1 class="sr-only">{{ site_name }} — boutique d'instruments à cordes pincées</h1>
+                <span class="font-label text-label-md text-light-primary uppercase tracking-widest">Boutique d'instruments à cordes pincées</span>
+                <blockquote class="flex flex-col gap-4">
+                    <p class="font-headline text-display-lg text-light-on-surface text-balance">
+                        « Ce qu'il y a de merveilleux quand on apprend, c'est que personne ne peut vous le retirer. »
+                    </p>
+                    <footer class="flex items-center gap-3">
+                        <span class="w-8 h-px bg-light-primary" aria-hidden="true"></span>
+                        <cite class="not-italic font-title text-title-md text-light-primary">B.B. King</cite>
+                    </footer>
+                </blockquote>
+                <p class="font-body text-body-lg text-light-on-surface-variant max-w-prose text-pretty">
+                    Lyres, ukulélés, luths, guitares et harpes : parcourez le catalogue de {{ site_name }}, une boutique de démonstration consacrée aux instruments à cordes pincées.
+                </p>
+                <div class="flex flex-wrap items-center gap-4 pt-2">
+                    <a href="{{ path('app_catalog') }}" class="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-secondary transition-colors duration-state-change">
+                        <span class="font-label text-label-lg">Explorer les instruments</span>
+                        {{ icon('arrow_forward', 'text-[18px]') }}
+                    </a>
+                    <a href="{{ path('app_brands') }}" class="inline-flex items-center px-6 py-3.5 rounded-full bg-light-surface text-light-primary border border-light-outline-variant hover:bg-light-primary-container transition-colors duration-state-change">
+                        <span class="font-label text-label-lg">Découvrir les maisons</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="lg:col-span-5 flex justify-center">
+                <div class="relative w-full max-w-md">
+                    <div class="absolute -inset-4 bg-light-primary-container rounded-tl-full rounded-tr-xl rounded-br-full rounded-bl-xl" aria-hidden="true"></div>
+                    <div class="relative overflow-hidden rounded-tl-full rounded-tr-xl rounded-br-full rounded-bl-xl border border-light-outline-variant bg-light-surface">
+                        <img src="{{ asset('images/accueil/hero.jpg') }}" width="896" height="1200" alt="Une harpe en noyer et un luth à rosace, posés sur un socle blanc devant un mur rose pâle" class="w-full h-[460px] object-cover">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# Les cinq groupes d'instruments #}
+    <section class="max-w-7xl mx-auto px-4 sm:px-8 py-16" aria-labelledby="titre-categories">
+        <div class="flex flex-col gap-3 mb-10 text-center items-center">
+            <span class="font-label text-label-md text-light-primary uppercase tracking-widest">Catalogue par famille</span>
+            <h2 id="titre-categories" class="font-headline text-display-md text-light-on-surface">Nos catégories d'instruments</h2>
+        </div>
+
+        <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 items-stretch">
+            {% for groupe in groups %}
+                <li class="flex">
+                    <a href="{{ path('app_catalog') }}#{{ groupe.value }}" class="group w-full bg-light-surface border border-light-outline-variant rounded-md overflow-hidden flex flex-col hover:border-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change">
+                        <img src="{{ asset('images/familles/' ~ groupe.value ~ '.jpg') }}" width="800" height="597" alt="{{ groupe.imageAlt }}" loading="lazy" class="h-44 w-full object-contain bg-light-surface p-4 border-b border-light-outline-variant">
+                        <span class="p-5 flex flex-col gap-1 flex-1">
+                            <span class="font-title text-title-lg text-light-on-surface group-hover:text-light-primary">{{ groupe.label }}</span>
+                            <span class="font-body text-body-md text-light-on-surface-variant">{{ groupe.tagline }}</span>
+                        </span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    {# Aperçu des maisons présentes au catalogue (marques des produits actifs, sans texte descriptif). #}
+    {% if houses is not empty %}
+        <section class="bg-light-surface-container border-t border-b border-light-outline-variant" aria-labelledby="titre-maisons">
+            <div class="max-w-7xl mx-auto px-4 sm:px-8 py-16 flex flex-col gap-10">
+                <div class="flex flex-col gap-3 text-center items-center">
+                    <span class="font-label text-label-md text-light-primary uppercase tracking-widest">Maisons de facture</span>
+                    <h2 id="titre-maisons" class="font-headline text-display-md text-light-on-surface">Les maisons du catalogue</h2>
+                    <p class="font-body text-body-lg text-light-on-surface-variant max-w-prose">
+                        Un aperçu des marques dont des instruments figurent actuellement au catalogue.
+                    </p>
+                </div>
+
+                <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+                    {% for maison in houses %}
+                        <li class="flex">
+                            <a href="{{ path('app_brands') }}#{{ maison.slug }}" class="w-full bg-light-surface border border-light-outline-variant rounded-md p-6 flex flex-col gap-2 hover:border-light-primary transition-colors duration-state-change">
+                                <span class="font-label text-label-md text-light-primary">{{ maison.group.label }}</span>
+                                <span class="font-title text-title-lg text-light-on-surface">{{ maison.name }}</span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+
+                <div class="flex justify-center pt-2">
+                    <a href="{{ path('app_brands') }}" class="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-secondary transition-colors duration-state-change">
+                        <span class="font-label text-label-lg">Accéder à toutes les maisons</span>
+                        {{ icon('arrow_forward', 'text-[18px]') }}
+                    </a>
+                </div>
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}

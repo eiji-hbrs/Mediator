@@ -4,6 +4,8 @@ framework:
         paths:
             - assets/
         missing_import_mode: strict
+        # Pas de polyfill es-module-shims (servi par ga.jspm.io, hôte tiers) : tous les navigateurs actuels gèrent les importmaps.
+        importmap_polyfill: false
 
 when@prod:
     framework:

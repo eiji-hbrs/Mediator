@@ -29,10 +29,12 @@ flowchart LR
 | --- | --- | --- |
 | `nginx` | Front controller, transfert des `.php` vers `php:9000`, sert les uploads produits et les miniatures en lecture seule | `${HTTP_BIND}:${HTTP_PORT}` → `80` (par défaut `127.0.0.1:8080`) |
 | `php` | PHP-FPM 8.5, code copié dans l'image, `APP_ENV=prod` | aucune (port 9000 interne) |
-| `worker` | Consommateur Messenger (transport `async` : email de confirmation) | aucune |
+| `worker` | Consommateur Messenger (transport `async` : emails de confirmation de commande et messages du formulaire de contact) | aucune |
 | `migrate` | Migrations Doctrine, profil `deploy` : jamais lancé par un `up` | aucune |
 | `database` | MariaDB 11.4.14, volume `database_data` | aucune |
 | `mailer` | Mailpit, profil `mailpit` uniquement | interface web sur `127.0.0.1:${MAILPIT_UI_PORT:-8025}` |
+
+Construction de l'image : `docker/Dockerfile.prod` télécharge le binaire Tailwind, en vérifie la SHA-256 épinglée, compile le CSS (`tailwind:build --minify`) avant `asset-map:compile`, puis supprime le binaire de l'image. Aucune compilation CSS au démarrage du conteneur.
 
 Volumes persistants : `database_data` (base), `uploads` (images produits, **à sauvegarder avec la base**), `media` (miniatures LiipImagine, régénérables), `mailpit_data`. Le dossier `var/` (cache, sessions) n'est **pas** un volume : il est perdu à chaque recréation du conteneur `php` (voir § 12).
 
@@ -70,6 +72,7 @@ Compose refuse de démarrer si l'une de ces variables est absente ou vide (synta
 | `DEFAULT_URI` | URL publique sans `/` final, ex. `https://preprod.exemple.org` (liens des emails envoyés par le worker) |
 | `TRUSTED_HOSTS` | expression régulière des noms d'hôte acceptés, points échappés : `^preprod\.exemple\.org$` |
 | `TRUSTED_PROXIES` | adresse du proxy de confiance, voir § 4 : `172.30.0.1` |
+| `CONTACT_RECIPIENT` | adresse qui reçoit les messages du formulaire `/contact` (`compose.preprod.yaml` : `${CONTACT_RECIPIENT:?…}`, Compose refuse de démarrer si elle est vide). Aucune valeur par défaut en préproduction ; `.env.preprod.dist` la laisse vide. |
 | `MAILER_DSN` | `smtp://mailer:1025` (Mailpit, à utiliser avec le profil `mailpit`) ou un SMTP réel (§ 7) |
 
 Générer les trois secrets (hexadécimal : sans caractère spécial dans l'URL de la base) :
@@ -236,7 +239,7 @@ curl -sI https://preprod.exemple.org/healthz   # ou la vérification équivalent
 | Mailpit (défaut) | `smtp://mailer:1025` + `COMPOSE_PROFILES=mailpit` | rien ne quitte le serveur ; consultation par tunnel SSH (§ 5) |
 | SMTP réel | `smtp://utilisateur:motdepasse@serveur-smtp:587` | de vrais destinataires peuvent recevoir des emails de test : à faire en connaissance de cause |
 
-Le worker envoie les emails de confirmation ; `DEFAULT_URI` fournit les liens. Les échecs d'envoi sont réessayés trois fois (1 s, 3 s, 9 s) puis placés dans le transport `failed`.
+Le worker envoie les emails de confirmation de commande et les messages du formulaire de contact (expéditeur `app.mailer_from`, destinataire `CONTACT_RECIPIENT`, adresse du visiteur en `Reply-To`) ; `DEFAULT_URI` fournit les liens. Le formulaire de contact n'envoie aucun accusé au visiteur et n'enregistre rien en base. Les échecs d'envoi sont réessayés trois fois (1 s, 3 s, 9 s) puis placés dans le transport `failed`.
 
 Consulter les échecs :
 
@@ -340,6 +343,7 @@ Le back-office `/admin` est réservé à `ROLE_ADMIN`. La préproduction n'a pas
 - **Pas de limiteur sur le checkout** : c'est la raison de l'authentification HTTP basique (§ 5). La connexion et l'inscription ont leur propre limiteur.
 - **Paiement factice actif** : `FAKE_PAYMENT_ENABLED=1` en préproduction. Quiconque franchit l'authentification basique peut « payer » sans rien débiter. Ne jamais reprendre cette valeur en production.
 - **En-têtes nginx dans les locations** : une location qui déclare son propre `add_header` perd ceux du niveau supérieur ; `/uploads/products/`, `/assets/`, `/media/cache/` et `/robots.txt` répètent donc `security-headers.conf`. Toute nouvelle location doit faire de même.
+- **Limites de taille** : nginx accepte 1 Mo sur toutes les locations, sauf `/admin` (16 Mo, uploads d'images produit et galerie) ; PHP : `post_max_size` 16M, `upload_max_filesize` 3M (`docker/php/php.prod.ini`). Une fiche peut recevoir jusqu'à 6 images de 2 Mo dans une soumission.
 - **Reconstruction après édition de nginx** : `docker/nginx/*.conf` est copié dans l'image, donc un changement impose `build` puis `up -d`, sans bind mount.
 
 ---
@@ -360,5 +364,6 @@ Le back-office `/admin` est réservé à `ROLE_ADMIN`. La préproduction n'a pas
 - [ ] **Mots de passe de démo absents** : aucun compte `@example.test` n'existe en préproduction.
 - [ ] **Sauvegarde de la base et des images** réalisée et restaurée une fois pour vérifier.
 - [ ] **Premier administrateur créé** (§ 11) et connexion au back-office vérifiée.
+- [ ] **Formulaire de contact** : `CONTACT_RECIPIENT` renseigné ; un message envoyé depuis `/contact` arrive dans Mailpit (ou dans la boîte de test). Rappel : `MAILER_DSN` vers un SMTP réel fait partir les messages vers de vraies adresses.
 
 **À vérifier au premier démarrage** (non testé à ce jour) : la commande `$C run --rm migrate` avec le profil `deploy` (la sélection explicite du service par `run` doit le démarrer sans `--profile`) ; l'avertissement éventuel de PHP-FPM, qui ignore la directive `user` quand le processus n'est pas root (sans conséquence, les processus tournent déjà en `www-data`).

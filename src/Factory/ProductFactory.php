@@ -53,6 +53,12 @@ final class ProductFactory extends PersistentObjectFactory
             'brand' => self::faker()->randomElement(self::brandsFor($type)),
             'priceInCents' => self::faker()->numberBetween(4900, 150000),
             'stock' => self::faker()->numberBetween(1, 25),
+            // Référence unique (10 caractères hexadécimaux aléatoires) ; listes vides par défaut.
+            'reference' => 'TST-'.strtoupper(bin2hex(random_bytes(5))),
+            'summary' => null,
+            'origin' => null,
+            'highlights' => [],
+            'specifications' => [],
             'imageFilename' => null,
             'isActive' => true,
         ];

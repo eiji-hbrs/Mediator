@@ -160,4 +160,111 @@ final class ProductCrudTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('input[type="file"]');
     }
+
+    /** Soumet le formulaire de création avec la référence donnée (les autres champs sont valides). */
+    private function soumettreCreation(KernelBrowser $client, string $reference, string $nom = 'Luth de création'): void
+    {
+        $crawler = $client->request('GET', $this->urlAdmin('product', 'new'));
+        self::assertResponseIsSuccessful();
+        $formulaire = $crawler->filter('form[name="Product"]')->form();
+        $valeurs = $formulaire->getPhpValues();
+        $valeurs['Product']['reference'] = $reference;
+        $valeurs['Product']['name'] = $nom;
+        $valeurs['Product']['brand'] = 'Muzikkon';
+        // Les options du select portent l'index du cas dans l'enum (EasyAdmin), pas sa valeur.
+        $valeurs['Product']['instrumentType'] = (string) array_search(InstrumentType::LuthBaroque, InstrumentType::cases(), true);
+        $valeurs['Product']['priceInCents'] = '250';
+        $valeurs['Product']['stock'] = '3';
+        $valeurs['Product']['description'] = 'Description de test.';
+        $valeurs['Product']['isActive'] = '1';
+
+        $client->request($formulaire->getMethod(), $formulaire->getUri(), $valeurs, $formulaire->getPhpFiles());
+        self::getContainer()->get('doctrine')->getManager()->clear();
+    }
+
+    public function testLeFormulaireDeCreationExposeLaReference(): void
+    {
+        $client = $this->creerClient();
+        $this->connecterAdmin($client);
+
+        $client->request('GET', $this->urlAdmin('product', 'new'));
+
+        self::assertSelectorExists('input[name="Product[reference]"]');
+    }
+
+    public function testLaCreationEnregistreLaReferenceNormalisee(): void
+    {
+        $client = $this->creerClient();
+        $this->connecterAdmin($client);
+
+        $this->soumettreCreation($client, ' med-lut-001 ');
+
+        self::assertResponseRedirects();
+        $produit = self::getContainer()->get(ProductRepository::class)->findOneBy(['reference' => 'MED-LUT-001']);
+        self::assertInstanceOf(Product::class, $produit, 'Le produit doit être créé avec la référence en majuscules.');
+        self::assertSame(25000, $produit->getPriceInCents());
+    }
+
+    public function testLaCreationSansReferenceDonneUneErreurDeFormulaire(): void
+    {
+        $client = $this->creerClient();
+        $this->connecterAdmin($client);
+
+        $this->soumettreCreation($client, '', 'Luth sans référence');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertNull(self::getContainer()->get(ProductRepository::class)->findOneBy(['name' => 'Luth sans référence']));
+    }
+
+    /** Non-régression (code-review) : nom ou marque vides donnaient une erreur 500 (null vers un setter string). */
+    public function testLaCreationAvecNomOuMarqueVidesDonneUneErreurDeFormulaire(): void
+    {
+        $client = $this->creerClient();
+        $this->connecterAdmin($client);
+
+        $this->soumettreCreation($client, 'MED-LUT-901', '');
+        self::assertResponseStatusCodeSame(422);
+
+        $crawler = $client->request('GET', $this->urlAdmin('product', 'new'));
+        $formulaire = $crawler->filter('form[name="Product"]')->form();
+        $valeurs = $formulaire->getPhpValues();
+        $valeurs['Product']['reference'] = '';
+        $valeurs['Product']['name'] = '';
+        $valeurs['Product']['brand'] = '';
+        $client->request($formulaire->getMethod(), $formulaire->getUri(), $valeurs, $formulaire->getPhpFiles());
+        self::assertResponseStatusCodeSame(422);
+        self::assertNull(self::getContainer()->get(ProductRepository::class)->findOneBy(['reference' => 'MED-LUT-901']));
+    }
+
+    public function testUnDoublonDeReferenceALaCreationDonneUneErreurDeFormulaire(): void
+    {
+        $client = $this->creerClient();
+        $this->connecterAdmin($client);
+        ProductFactory::createOne(['reference' => 'MED-DUP-001']);
+
+        $this->soumettreCreation($client, 'med-dup-001', 'Luth doublon');
+
+        self::assertResponseStatusCodeSame(422, 'Un doublon doit être une erreur de formulaire, pas une erreur 500.');
+        self::assertStringContainsString('Cette référence est déjà utilisée', (string) $client->getResponse()->getContent());
+        self::assertNull(self::getContainer()->get(ProductRepository::class)->findOneBy(['name' => 'Luth doublon']));
+        self::assertSame(1, self::getContainer()->get(ProductRepository::class)->count([]));
+    }
+
+    public function testUnDoublonDeReferenceALEditionDonneUneErreurDeFormulaire(): void
+    {
+        $client = $this->creerClient();
+        $this->connecterAdmin($client);
+        ProductFactory::createOne(['reference' => 'MED-DUP-002']);
+        $id = ProductFactory::createOne(['reference' => 'MED-AUT-002'])->getId()->toRfc4122();
+
+        $crawler = $client->request('GET', $this->urlAdmin('product', 'edit', $id));
+        $formulaire = $crawler->filter('form[name="Product"]')->form();
+        $valeurs = $formulaire->getPhpValues();
+        $valeurs['Product']['reference'] = 'MED-DUP-002';
+        $client->request($formulaire->getMethod(), $formulaire->getUri(), $valeurs, $formulaire->getPhpFiles());
+        self::getContainer()->get('doctrine')->getManager()->clear();
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('MED-AUT-002', self::getContainer()->get(ProductRepository::class)->find($id)->getReference(), 'La référence ne doit pas avoir changé.');
+    }
 }

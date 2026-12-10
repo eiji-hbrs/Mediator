@@ -18,14 +18,19 @@ final class RegistrationFormType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
-            ->add('firstName', TextType::class, ['label' => 'Prénom', 'attr' => ['autocomplete' => 'given-name']])
-            ->add('lastName', TextType::class, ['label' => 'Nom', 'attr' => ['autocomplete' => 'family-name']])
-            ->add('email', EmailType::class, ['label' => 'Email', 'attr' => ['autocomplete' => 'email']])
+            ->add('firstName', TextType::class, ['label' => 'Prénom', 'empty_data' => '', 'attr' => ['autocomplete' => 'given-name']])
+            ->add('lastName', TextType::class, ['label' => 'Nom', 'empty_data' => '', 'attr' => ['autocomplete' => 'family-name']])
+            ->add('email', EmailType::class, ['label' => 'Email', 'empty_data' => '', 'attr' => ['autocomplete' => 'email']])
             ->add('plainPassword', RepeatedType::class, [
                 'type' => PasswordType::class,
                 'first_options' => ['label' => 'Mot de passe (12 caractères minimum)', 'attr' => ['autocomplete' => 'new-password']],
                 'second_options' => ['label' => 'Confirmer le mot de passe', 'attr' => ['autocomplete' => 'new-password']],
                 'invalid_message' => 'Les deux mots de passe ne correspondent pas.',
+                // Deux champs vides donnent null (RepeatedType) : on le ramène à '' pour que NotBlank réponde
+                // au lieu d'une erreur 500 sur la propriété typée string.
+                'setter' => static function (RegistrationData $data, ?string $valeur): void {
+                    $data->plainPassword = $valeur ?? '';
+                },
             ]);
     }
 

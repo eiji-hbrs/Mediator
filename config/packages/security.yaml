@@ -27,7 +27,7 @@ security:
                 check_path: app_login
                 enable_csrf: true
                 csrf_token_id: authenticate
-                default_target_path: app_catalog
+                default_target_path: app_home
                 username_parameter: _username
                 password_parameter: _password
 
@@ -40,7 +40,7 @@ security:
 
             logout:
                 path: app_logout
-                target: app_catalog
+                target: app_home
                 enable_csrf: true
 
     # Note: Only the *first* matching rule is applied

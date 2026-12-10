@@ -28,6 +28,8 @@ framework:
             # Seule la confirmation de commande est asynchrone ; PayOrder et CancelOrder restent synchrones
             # (le résultat du paiement doit être connu avant la redirection).
             'App\Message\SendOrderConfirmation': async
+            # Message du formulaire de contact : envoyé par le worker, le visiteur n'attend pas le SMTP.
+            'App\Message\SendContactMessage': async
 
 when@test:
     framework:

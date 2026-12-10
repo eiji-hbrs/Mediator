@@ -29,7 +29,7 @@ final class RegistrationController extends AbstractController
     public function register(Request $request): Response
     {
         if ($this->getUser() !== null) {
-            return $this->redirectToRoute('app_catalog');
+            return $this->redirectToRoute('app_home');
         }
 
         $form = $this->createForm(RegistrationFormType::class, new RegistrationData());
@@ -60,7 +60,7 @@ final class RegistrationController extends AbstractController
 
                 // Connexion automatique : le client arrive directement connecté.
                 return $this->security->login($user, 'form_login', 'main')
-                    ?? $this->redirectToRoute('app_catalog');
+                    ?? $this->redirectToRoute('app_home');
             }
         }
 

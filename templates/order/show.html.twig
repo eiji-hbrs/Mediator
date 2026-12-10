@@ -1,52 +1,79 @@
 {% extends 'base.html.twig' %}
+{% from '_partials/_macros.html.twig' import page_header, icon %}
 
 {% block title %}Commande {{ order.reference }}{% endblock %}
 
-{% block body %}
-    <h1>Commande {{ order.reference }}</h1>
-    <p>Passée le {{ order.createdAt|date('d/m/Y à H:i') }} — statut : <strong>{{ order.status.label }}</strong></p>
+{% block conteneur %}
+    {{ page_header('Espace client', 'Commande ' ~ order.reference) }}
 
-    <table class="cart-table">
-        <thead>
-            <tr>
-                <th scope="col">Produit</th>
-                <th scope="col">Prix unitaire</th>
-                <th scope="col">Quantité</th>
-                <th scope="col">Total</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for item in order.items %}
-                <tr>
-                    <th scope="row">{{ item.productName }} <span class="muted">{{ item.productBrand }}</span></th>
-                    <td>{{ item.unitPriceInCents|price }}</td>
-                    <td>{{ item.quantity }}</td>
-                    <td>{{ item.lineTotalInCents|price }}</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 py-12 flex flex-col gap-8">
+        <p class="font-body text-body-lg text-light-on-surface-variant">
+            Passée le {{ order.createdAt|date('d/m/Y à H:i') }} — statut :
+            <strong class="inline-flex rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-1 font-label text-label-md">{{ order.status.label }}</strong>
+        </p>
 
-    <div class="cart-summary">
-        <p>Sous-total : <strong>{{ order.subtotalInCents|price }}</strong></p>
-        <p class="cart-shipping">Livraison : <strong>{{ order.shippingInCents|price }}</strong></p>
-        <p class="cart-total">Total : <strong>{{ order.totalInCents|price }}</strong> <span class="muted">TTC</span></p>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div class="lg:col-span-8 bg-light-surface border border-light-outline-variant rounded-xl overflow-x-auto">
+                <table class="cart-table w-full text-left font-body text-body-md">
+                    <thead class="bg-light-surface-container-low text-light-on-surface-variant font-label text-label-md">
+                        <tr>
+                            <th scope="col" class="px-4 py-3">Produit</th>
+                            <th scope="col" class="px-4 py-3">Prix unitaire</th>
+                            <th scope="col" class="px-4 py-3">Quantité</th>
+                            <th scope="col" class="px-4 py-3">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-light-outline-variant">
+                        {% for item in order.items %}
+                            <tr>
+                                <th scope="row" class="px-4 py-4 font-normal">
+                                    <div class="flex items-center gap-3">
+                                        {# Image figée au moment de l'achat (snapshot OrderItem) ; le fichier n'est jamais supprimé (ADR 0001 Q5). #}
+                                        {% if item.productImage %}
+                                            <img class="w-12 h-12 shrink-0 rounded-sm object-cover border border-light-outline-variant" src="{{ item.productImage|imagine_filter('product_thumb') }}" alt="{{ item.productName }}" width="48" height="48">
+                                        {% else %}
+                                            <div class="w-12 h-12 shrink-0 rounded-sm flex items-center justify-center bg-light-surface-container text-light-on-surface-variant text-xl border border-light-outline-variant" role="img" aria-label="Aucune image pour {{ item.productName }}"><span aria-hidden="true">♪</span></div>
+                                        {% endif %}
+                                        <div class="min-w-0">{{ item.productName }} <span class="muted block font-label text-label-md text-light-primary">{{ item.productBrand }}</span></div>
+                                    </div>
+                                </th>
+                                <td class="px-4 py-4 tabular-nums whitespace-nowrap">{{ item.unitPriceInCents|price }}</td>
+                                <td class="px-4 py-4 tabular-nums">{{ item.quantity }}</td>
+                                <td class="px-4 py-4 tabular-nums whitespace-nowrap">{{ item.lineTotalInCents|price }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <aside class="lg:col-span-4 flex flex-col gap-6">
+                <div class="cart-summary bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-3 font-body text-body-md">
+                    <p class="flex items-center justify-between text-light-on-surface-variant"><span>Sous-total</span> <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">{{ order.subtotalInCents|price }}</strong></p>
+                    <p class="cart-shipping flex items-center justify-between text-light-on-surface-variant"><span>Livraison</span> <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">{{ order.shippingInCents|price }}</strong></p>
+                    <p class="cart-total pt-3 border-t border-light-outline-variant flex items-baseline justify-between"><span class="font-title text-title-lg text-light-on-surface">Total <span class="muted font-body text-label-md text-light-on-surface-variant">TTC</span></span> <strong class="font-headline text-headline-lg tabular-nums text-light-primary">{{ order.totalInCents|price }}</strong></p>
+                </div>
+
+                <div class="bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-3">
+                    <h2 class="font-title text-title-lg text-light-on-surface">Adresse de livraison</h2>
+                    {% set address = order.shippingAddress %}
+                    <address class="not-italic font-body text-body-md text-light-on-surface-variant">
+                        {{ address.fullName }}<br>
+                        {{ address.street }}<br>
+                        {% if address.streetComplement %}{{ address.streetComplement }}<br>{% endif %}
+                        {{ address.postalCode }} {{ address.city }}<br>
+                        {{ address.countryCode|country_name }}
+                    </address>
+                </div>
+
+                {% if order.status.value == 'pending_payment' %}
+                    <div class="bg-light-primary-container border border-light-primary rounded-xl p-6 flex flex-col gap-3">
+                        <p class="muted font-body text-body-md text-light-on-primary-container">Cette commande est en attente de paiement.</p>
+                        <p><a class="btn inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-light-primary text-light-on-primary hover:bg-light-secondary transition-colors duration-state-change font-label text-label-lg" href="{{ path('app_order_pay', {id: order.id}) }}">Payer ma commande</a></p>
+                    </div>
+                {% endif %}
+            </aside>
+        </div>
+
+        <p><a class="inline-flex items-center gap-2 font-label text-label-lg text-light-primary hover:underline" href="{{ path('app_orders') }}">{{ icon('arrow_back', 'text-[18px]') }}Retour à mes commandes</a></p>
     </div>
-
-    <h2>Adresse de livraison</h2>
-    {% set address = order.shippingAddress %}
-    <address>
-        {{ address.fullName }}<br>
-        {{ address.street }}<br>
-        {% if address.streetComplement %}{{ address.streetComplement }}<br>{% endif %}
-        {{ address.postalCode }} {{ address.city }}<br>
-        {{ address.countryCode|country_name }}
-    </address>
-
-    {% if order.status.value == 'pending_payment' %}
-        <p class="muted">Cette commande est en attente de paiement.</p>
-        <p><a class="btn" href="{{ path('app_order_pay', {id: order.id}) }}">Payer ma commande</a></p>
-    {% endif %}
-
-    <p><a href="{{ path('app_orders') }}">Retour à mes commandes</a></p>
 {% endblock %}

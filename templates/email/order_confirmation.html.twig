@@ -1,34 +1,46 @@
-<h1>Merci pour votre commande, {{ order.shippingAddress.fullName }}</h1>
-<p>Votre paiement a bien été reçu. Voici le récapitulatif de la commande <strong>{{ order.reference }}</strong>.</p>
+{% extends 'email/_layout.html.twig' %}
 
-<table cellpadding="6" cellspacing="0" border="1" style="border-collapse: collapse;">
-    <thead>
-        <tr><th align="left">Article</th><th>Prix unitaire</th><th>Quantité</th><th>Total</th></tr>
-    </thead>
-    <tbody>
-        {% for item in order.items %}
-            <tr>
-                <td>{{ item.productName }} ({{ item.productBrand }})</td>
-                <td align="right">{{ item.unitPriceInCents|price }}</td>
-                <td align="center">{{ item.quantity }}</td>
-                <td align="right">{{ item.lineTotalInCents|price }}</td>
+{% block titre %}Confirmation de votre commande {{ order.reference }}{% endblock %}
+
+{% block contenu %}
+    {% set cellule = 'padding:8px 10px;border-bottom:1px solid #D8C8D4;' %}
+    <h1 style="margin:0 0 16px 0;font-size:22px;line-height:28px;color:#7E4881;">Merci pour votre commande, {{ order.shippingAddress.fullName }}</h1>
+    <p style="margin:0 0 16px 0;">Votre paiement a bien été reçu. Voici le récapitulatif de la commande <strong>{{ order.reference }}</strong>.</p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:14px;">
+        <thead>
+            <tr style="background-color:#F5EBF1;">
+                <th align="left" style="{{ cellule }}">Article</th>
+                <th align="right" style="{{ cellule }}">Prix unitaire</th>
+                <th align="center" style="{{ cellule }}">Quantité</th>
+                <th align="right" style="{{ cellule }}">Total</th>
             </tr>
-        {% endfor %}
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            {% for item in order.items %}
+                <tr>
+                    <td style="{{ cellule }}">{{ item.productName }} ({{ item.productBrand }})</td>
+                    <td align="right" style="{{ cellule }}">{{ item.unitPriceInCents|price }}</td>
+                    <td align="center" style="{{ cellule }}">{{ item.quantity }}</td>
+                    <td align="right" style="{{ cellule }}">{{ item.lineTotalInCents|price }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
 
-<p>Sous-total : {{ order.subtotalInCents|price }}<br>
-Livraison : {{ order.shippingInCents|price }}<br>
-<strong>Total payé : {{ order.totalInCents|price }} TTC</strong></p>
+    <p style="margin:16px 0;">Sous-total : {{ order.subtotalInCents|price }}<br>
+    Livraison : {{ order.shippingInCents|price }}<br>
+    <strong style="color:#7E4881;">Total payé : {{ order.totalInCents|price }} TTC</strong></p>
 
-{% set address = order.shippingAddress %}
-<h2>Adresse de livraison</h2>
-<p>
-    {{ address.fullName }}<br>
-    {{ address.street }}<br>
-    {% if address.streetComplement %}{{ address.streetComplement }}<br>{% endif %}
-    {{ address.postalCode }} {{ address.city }}<br>
-    {{ address.countryCode|country_name }}
-</p>
+    {% set address = order.shippingAddress %}
+    <h2 style="margin:24px 0 8px 0;font-size:17px;line-height:24px;color:#1F1A1E;">Adresse de livraison</h2>
+    <p style="margin:0 0 16px 0;">
+        {{ address.fullName }}<br>
+        {{ address.street }}<br>
+        {% if address.streetComplement %}{{ address.streetComplement }}<br>{% endif %}
+        {{ address.postalCode }} {{ address.city }}<br>
+        {{ address.countryCode|country_name }}
+    </p>
 
-<p>L'équipe {{ site_name }}</p>
+    <p style="margin:0;">L'équipe {{ site_name }}</p>
+{% endblock %}
