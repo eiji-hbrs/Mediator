@@ -5,7 +5,7 @@
 
 Le workflow `CI` (`.github/workflows/ci.yaml`) contrôle chaque push et chaque pull request : installation, audit, lints, migrations sur une base jetable, PHPUnit, puis construction (sans publication) des images de préproduction.
 
-**Statut : le workflow n'a encore jamais été exécuté sur GitHub.** Les points listés en § 9 ne se valident qu'au premier push.
+**Statut : premier passage réel vert le 2026-12-10** (commit `a575450`, run 48531452629 : jobs `tests` et `image-preprod` réussis). Les points du § 9 sont donc validés.
 
 ---
 
@@ -92,7 +92,7 @@ Les actions sont référencées par leur SHA de commit complet, avec la version 
 | `shivammathur/setup-php` | 2.40.0 | `eb7c497e18156a6bbabfef1d3a82760b9eda3962` |
 | `actions/cache` | v6.1.0 | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` |
 
-Ces SHA ont été relevés via l'API GitHub le 2026-12-10 (indication du fichier). Ils n'ont pas été revérifiés depuis ; avant le premier push, confirmer qu'ils existent. Pour mettre à jour une action :
+Ces SHA ont été relevés via l'API GitHub le 2026-12-10 (indication du fichier). Le premier passage réel (2026-12-10) a confirmé qu'ils existent. Pour mettre à jour une action :
 
 ```bash
 # SHA du commit d'un tag (avec gh authentifié)
@@ -131,9 +131,9 @@ docker build --target nginx --file docker/Dockerfile.prod --tag mediator-nginx:c
 
 Écarts avec le runner : la base de dev a les droits de l'utilisateur `app` (le script `docker/mariadb/` crée `app_test`) ; la version de PHP vient de l'image `php:8.5.13-fpm`. Le job CI, lui, installe PHP 8.5 avec `setup-php`.
 
-## 9. À valider au premier push
+## 9. Validé au premier push (2026-12-10)
 
-Ces points ne peuvent être vérifiés qu'en exécution réelle sur GitHub :
+Ces points ne pouvaient être vérifiés qu'en exécution réelle sur GitHub ; tous sont passés au premier run :
 
 - les trois SHA d'actions existent et correspondent aux versions annotées ;
 - `setup-php` installe bien PHP 8.5 avec les extensions listées ;

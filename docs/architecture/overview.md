@@ -143,7 +143,7 @@ En préproduction, `TRUSTED_PROXIES`, `TRUSTED_HOSTS`, les secrets (variables ob
 - **Emails client** pour l'expédition, l'annulation et le remboursement (points reportés de l'audit de l'étape 11).
 - **Remboursement** : `refund` ne rappelle pas la passerelle et ne remet pas le stock en place (ADR 0003 ; point I2 de l'audit de l'étape 11).
 - **Traduction** : anglais, néerlandais et espagnol prévus ; les libellés sont en français.
-- **Intégration continue et préproduction** : workflow `.github/workflows/ci.yaml` (tests et construction des images, pas encore exécuté sur GitHub) et stack `compose.preprod.yaml` (images de `docker/Dockerfile.prod`, reverse proxy TLS de l'hôte). Voir [github-actions.md](../devops/github-actions.md) et [vps-preprod.md](../devops/vps-preprod.md).
+- **Préproduction réelle** (la CI, elle, est en place) : workflow `.github/workflows/ci.yaml` (tests et construction des images, premier passage vert sur GitHub le 2026-12-10) et stack `compose.preprod.yaml` (images de `docker/Dockerfile.prod`, reverse proxy TLS de l'hôte). Voir [github-actions.md](../devops/github-actions.md) et [vps-preprod.md](../devops/vps-preprod.md).
 - **Annulation** : la transition `cancel` n'existe que depuis `pending_payment` (pas depuis `cart`, contrairement à une première esquisse du schéma).
 
 ## 8. Documentation liée

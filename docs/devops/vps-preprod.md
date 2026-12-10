@@ -173,6 +173,8 @@ Créer le fichier de mots de passe : `sudo htpasswd -c /etc/nginx/.htpasswd-prep
 
 Avec ces réglages, `proxy_set_header` écrase les `X-Forwarded-*` reçus du client : c'est indispensable, sinon un client pourrait forger son IP.
 
+**`X-Forwarded-Host` est obligatoire**, quel que soit le proxy : Symfony n'accepte pas `X-Forwarded-Port` (choix de l'audit de l'étape 13). Sans `X-Forwarded-Host` (ni `Host` conservé), l'application verrait l'hôte amont `127.0.0.1:8080` : les liens des emails et les redirections pointeraient vers `https://domaine:8080/...`. Caddy l'envoie de lui-même ; avec nginx, garder `proxy_set_header Host $host;` et `proxy_set_header X-Forwarded-Host $host;`.
+
 ### Mailpit et tunnel SSH
 
 Mailpit n'est pas publié sur Internet : son interface est liée à `127.0.0.1` de l'hôte. Pour la consulter :
