@@ -38,9 +38,22 @@ final class ProductGalerieSuppressionFichiersTest extends WebTestCase
         $client = self::createClient();
         self::getContainer()->get('cache.login_throttling')->clear();
         $this->memoriserUploads();
+        $this->poserFichierDemo();
         $this->connecterAdmin($client);
 
         return $client;
+    }
+
+    /**
+     * Le fichier de démo partagé n'est pas versionné (public/uploads/ est ignoré par git) : il n'existe en local que
+     * si les fixtures ont été chargées. On le dépose s'il manque (clone propre, CI) ; posé après memoriserUploads(),
+     * il est alors retiré par tearDown(), sinon le fichier réel du poste n'est jamais touché.
+     */
+    private function poserFichierDemo(): void
+    {
+        if (!$this->fichierPresent(self::DEMO)) {
+            imagejpeg(imagecreatetruecolor(12, 12), $this->dossierUploads().'/'.self::DEMO);
+        }
     }
 
     private function em(): EntityManagerInterface
