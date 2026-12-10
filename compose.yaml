@@ -1,10 +1,11 @@
-# Stack de développement. Les valeurs ${VAR:-défaut} sont des identifiants de dev jetables ;
+# Stack de développement (images épinglées sur une version précise ; préproduction : compose.preprod.yaml).
+# Les valeurs ${VAR:-défaut} sont des identifiants de dev jetables ;
 # les surcharger via un fichier .env.local (non versionné) : docker compose --env-file .env.local ...
 name: tp-mediator
 
 services:
   nginx:
-    image: nginx:1.27-alpine
+    image: nginx:1.28.3-alpine
     ports:
       # Ports publiés sur la boucle locale uniquement (pas d'exposition au réseau local)
       - "127.0.0.1:8000:80"
@@ -54,7 +55,7 @@ services:
     restart: unless-stopped
 
   database:
-    image: mariadb:11.4
+    image: mariadb:11.4.14
     environment:
       MARIADB_DATABASE: ${DB_NAME:-app}
       MARIADB_USER: ${DB_USER:-app}
@@ -72,7 +73,7 @@ services:
     restart: unless-stopped
 
   phpmyadmin:
-    image: phpmyadmin:5
+    image: phpmyadmin:5.2.3
     ports:
       # 8081 par défaut : 8080 est occupé par WampServer sur le poste de dev (décision du 2026-12-09).
       # Surchargeable par la variable PMA_PORT.
@@ -85,7 +86,7 @@ services:
     restart: unless-stopped
 
   mailer:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.34.1
     ports:
       - "127.0.0.1:8025:8025"
       - "127.0.0.1:1025:1025"

@@ -1,0 +1,36 @@
+# Contexte de construction de docker/Dockerfile.prod (racine du dépôt) : on n'envoie que le code utile.
+# Dépendances et fichiers générés : reconstruits dans l'image
+/vendor/
+/var/
+/assets/vendor/
+/public/assets/
+/public/bundles/
+/public/uploads/
+/public/media/
+
+# Secrets et environnements locaux : jamais dans une image
+.env.local
+.env.local.php
+.env.*.local
+.env.dev
+.env.test
+.env.prod*
+.env.preprod*
+
+# Hors exécution
+.git
+.github
+.claude
+.idea
+.phpunit.cache
+phpunit.dist.xml
+phpunit.xml
+tests/
+docs/
+documentation-dev/
+fixtures/
+docker/mariadb/
+compose*.yaml
+*.md
+nul
+*.txt

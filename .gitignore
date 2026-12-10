@@ -37,3 +37,6 @@
 ###> symfony/asset-mapper ###
 /assets/vendor/
 ###< symfony/asset-mapper ###
+
+# Variables de la préproduction (secrets) : seul .env.preprod.dist est versionné
+/.env.preprod.local

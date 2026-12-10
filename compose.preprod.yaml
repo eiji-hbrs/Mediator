@@ -1,0 +1,179 @@
+# Stack de PRÉPRODUCTION (générique : aucun domaine, IP ni fournisseur n'est supposé).
+# Différences avec compose.yaml (dev) : images de production (code copié dans l'image, sans dépendances de dev),
+# APP_ENV=prod, aucun port publié sauf nginx (sur la boucle locale par défaut), ni phpMyAdmin ni Mailpit exposés,
+# volumes persistants, secrets fournis par l'environnement.
+#
+# Utilisation (depuis la racine du dépôt) :
+#   cp .env.preprod.dist .env.preprod.local   # puis renseigner les valeurs (fichier NON versionné)
+#   docker compose -f compose.preprod.yaml --env-file .env.preprod.local up -d --build
+# Détails et mise en service sur un VPS : docs/devops/vps-preprod.md.
+name: mediator-preprod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Environnement commun à php, worker et migrate. Les variables sans valeur par défaut (:?) sont OBLIGATOIRES :
+# le démarrage échoue avec le message indiqué si elles manquent.
+x-php-env: &php-env
+  APP_ENV: prod
+  APP_DEBUG: "0"
+  APP_SECRET: ${APP_SECRET:?APP_SECRET manquant dans .env.preprod.local}
+  DATABASE_URL: "mysql://${DB_USER:-app}:${DB_PASSWORD:?DB_PASSWORD manquant}@database:3306/${DB_NAME:-app}?serverVersion=11.4.0-MariaDB&charset=utf8mb4"
+  MAILER_DSN: ${MAILER_DSN:?MAILER_DSN manquant}
+  # URL publique du site : liens des emails envoyés par le worker (contexte CLI)
+  DEFAULT_URI: ${DEFAULT_URI:?DEFAULT_URI manquant}
+  TRUSTED_HOSTS: ${TRUSTED_HOSTS:?TRUSTED_HOSTS manquant}
+  # Adresse(s) dont Symfony accepte les X-Forwarded-* : la passerelle du réseau (172.30.0.1), que nginx voit
+  # (et transmet à PHP en REMOTE_ADDR) quand le reverse proxy TLS de l'hôte l'appelle par la boucle locale.
+  # Tout autre pair (autre conteneur, client joignant nginx directement) voit ses X-Forwarded-* ignorés.
+  # OBLIGATOIRE : vide, le site ne reconnaîtrait ni HTTPS (redirections, cookies Secure) ni l'IP du client.
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:?TRUSTED_PROXIES manquant, voir .env.preprod.dist}
+  # Choix du 2026-12-10 : la préproduction garde le paiement factice. NE JAMAIS reprendre cette valeur en production.
+  FAKE_PAYMENT_ENABLED: "1"
+
+services:
+  nginx:
+    image: mediator-nginx:${IMAGE_TAG:-preprod}
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.prod
+      target: nginx
+    ports:
+      # HTTP_BIND doit rester 127.0.0.1 : seul le reverse proxy TLS de l'hôte atteint nginx. Attention : les ports
+      # publiés par Docker contournent ufw ; avec 0.0.0.0 le port serait ouvert à Internet, sans TLS.
+      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:80"
+    volumes:
+      # Volumes partagés avec php, en lecture seule côté nginx
+      - uploads:/var/www/html/public/uploads/products:ro
+      - media:/var/www/html/public/media:ro
+    depends_on:
+      php:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID, NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    restart: unless-stopped
+
+  php:
+    image: mediator-php:${IMAGE_TAG:-preprod}
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.prod
+      target: php
+    environment: *php-env
+    volumes:
+      - uploads:/var/www/html/public/uploads/products
+      - media:/var/www/html/public/media
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "SCRIPT_NAME=/ping SCRIPT_FILENAME=/ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    restart: unless-stopped
+
+  # Migrations Doctrine : service jetable du profil « deploy », JAMAIS lancé par un simple `up`. À exécuter
+  # volontairement, après sauvegarde de la base : docker compose ... run --rm migrate (voir vps-preprod.md).
+  migrate:
+    profiles: ["deploy"]
+    image: mediator-php:${IMAGE_TAG:-preprod}
+    command: php bin/console doctrine:migrations:migrate -n --allow-no-migration
+    environment: *php-env
+    depends_on:
+      database:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    restart: "no"
+
+  # Consommateur Messenger (transport « async » : email de confirmation de commande).
+  # Après un déploiement, le worker est recréé avec l'image (docker compose up -d) ; il redémarre aussi seul toutes les heures.
+  worker:
+    image: mediator-php:${IMAGE_TAG:-preprod}
+    command: php bin/console messenger:consume async --time-limit=3600 --memory-limit=128M -v
+    environment: *php-env
+    depends_on:
+      database:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    restart: unless-stopped
+
+  # Aucun port publié : joignable seulement depuis les autres conteneurs du projet.
+  database:
+    image: mariadb:11.4.14
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-app}
+      MARIADB_USER: ${DB_USER:-app}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD manquant}
+    volumes:
+      - database_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    restart: unless-stopped
+
+  # Optionnel (profil « mailpit ») : récepteur d'emails de test à la place d'un vrai SMTP. À activer avec
+  #   COMPOSE_PROFILES=mailpit (défaut de .env.preprod.dist) ou --profile mailpit, et MAILER_DSN=smtp://mailer:1025
+  # L'interface web n'est publiée que sur la boucle locale de l'hôte : y accéder par tunnel SSH
+  #   ssh -L 8025:127.0.0.1:8025 utilisateur@hote
+  mailer:
+    profiles: ["mailpit"]
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    volumes:
+      - mailpit_data:/data
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    restart: unless-stopped
+
+# Sous-réseau fixe : la passerelle (172.30.0.1) est l'adresse que voit nginx quand le reverse proxy TLS de
+# l'hôte arrive par la boucle locale ; c'est la valeur de TRUSTED_PROXIES. En cas de conflit avec un réseau
+# existant de l'hôte, changer le sous-réseau ICI et TRUSTED_PROXIES en conséquence.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          gateway: 172.30.0.1
+
+volumes:
+  database_data:
+  # Images produits (VichUploader) : persistantes, à sauvegarder avec la base
+  uploads:
+  # Miniatures LiipImagine : régénérables, mais partagées entre php (écriture) et nginx (lecture)
+  media:
+  mailpit_data:

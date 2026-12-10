@@ -19,6 +19,17 @@ framework:
     #esi: true
     #fragments: true
 
+when@prod:
+    framework:
+        # Application derrière nginx puis, en préproduction, un reverse proxy TLS (voir docs/devops).
+        # TRUSTED_PROXIES : liste d'adresses/CIDR séparées par des virgules dont on accepte les en-têtes
+        # X-Forwarded-* (préproduction : l'IP fixe du conteneur nginx, qui assainit ces en-têtes ; éviter
+        # REMOTE_ADDR, qui ferait confiance à n'importe quel pair). Vide = aucun proxy de confiance.
+        # TRUSTED_HOSTS : expression régulière des noms d'hôte acceptés (par défaut : localhost seulement).
+        trusted_proxies: '%env(TRUSTED_PROXIES)%'
+        trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-host']
+        trusted_hosts: ['%env(TRUSTED_HOSTS)%']
+
 when@test:
     framework:
         test: true
