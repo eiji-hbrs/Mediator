@@ -93,4 +93,55 @@ final class InscriptionLimiteTest extends WebTestCase
         self::assertResponseRedirects('/');
         self::assertTrue($this->compteExiste('autre@example.test'));
     }
+
+    /** @param array<string, string> $remplacements champs du formulaire à surcharger */
+    private function soumettreInvalide(KernelBrowser $client, string $ip, array $remplacements): void
+    {
+        $client->setServerParameter('REMOTE_ADDR', $ip);
+        $client->request('GET', '/inscription');
+        $client->submitForm("S'inscrire", $remplacements + [
+            'registration_form[firstName]' => 'Ada',
+            'registration_form[lastName]' => 'Lovelace',
+            'registration_form[email]' => 'invalide@example.test',
+            'registration_form[plainPassword][first]' => self::MOT_DE_PASSE,
+            'registration_form[plainPassword][second]' => self::MOT_DE_PASSE,
+        ]);
+    }
+
+    public function testLesFormulairesInvalidesNeConsommentPasLeQuota(): void
+    {
+        $client = $this->creerClient();
+        $ip = '10.0.0.5';
+
+        for ($i = 1; $i <= 2; ++$i) {
+            $this->soumettreInvalide($client, $ip, ['registration_form[plainPassword][first]' => 'abc', 'registration_form[plainPassword][second]' => 'abc']);
+            self::assertResponseStatusCodeSame(422, 'Mot de passe trop court : formulaire invalide.');
+            $client->restart();
+            $this->soumettreInvalide($client, $ip, ['registration_form[email]' => 'pas-un-email']);
+            self::assertResponseStatusCodeSame(422, 'Email invalide : formulaire invalide.');
+            $client->restart();
+            $this->soumettreInvalide($client, $ip, ['registration_form[_token]' => 'jeton-csrf-invalide']);
+            self::assertResponseStatusCodeSame(422, 'Jeton CSRF invalide : formulaire invalide.');
+            $client->restart();
+        }
+
+        $this->inscrire($client, 'valide@example.test', $ip);
+
+        self::assertResponseRedirects('/', null, 'Six formulaires invalides ne doivent pas avoir épuisé le quota.');
+        self::assertTrue($this->compteExiste('valide@example.test'));
+    }
+
+    public function testUnFormulaireInvalideApresEpuisementDuQuotaResteUne422(): void
+    {
+        $client = $this->creerClient();
+        $ip = '10.0.0.6';
+        for ($i = 1; $i <= 5; ++$i) {
+            $this->inscrire($client, sprintf('ada%d@example.test', $i), $ip);
+            $client->restart();
+        }
+
+        $this->soumettreInvalide($client, $ip, ['registration_form[email]' => 'pas-un-email']);
+
+        self::assertResponseStatusCodeSame(422, 'Un formulaire invalide est signalé comme tel, sans consommer ni invoquer le limiteur.');
+    }
 }

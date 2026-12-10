@@ -19,4 +19,6 @@ enum PaymentFeedback
     case AlreadyProcessed;
     /** Interblocage ou délai de verrou dépassé : transaction annulée, rien n'a été débité, à réessayer. */
     case TemporaryFailure;
+    /** Interblocage ou délai de verrou à l'abandon : l'annulation n'est pas enregistrée, à réessayer. */
+    case AbandonTemporaryFailure;
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\Order;
+use App\Entity\Product;
 use App\Exception\InsufficientStockException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Types\UuidType;
@@ -21,8 +22,8 @@ use Symfony\Component\Uid\Uuid;
  */
 final class StockManager
 {
-    /** Plafond du stock d'un produit (identique à la contrainte de l'entité Product). */
-    public const MAX_STOCK = 100_000;
+    /** Plafond du stock d'un produit : source unique sur l'entité Product (contrainte de validation). */
+    public const MAX_STOCK = Product::MAX_STOCK;
 
     public function __construct(private readonly EntityManagerInterface $entityManager)
     {

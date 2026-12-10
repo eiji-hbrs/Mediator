@@ -165,7 +165,7 @@ Classe annotée `#[Vich\Uploadable]`.
 | `brand` | `string` | `string(80)` | non | `NotBlank`, `Length(max: 80)` ; marque en texte libre (ADR 0002, D7) ; le setter applique `trim()` et réduit les espaces multiples, **sans changer la casse** ; pas d'index (à créer avec un futur filtre par marque) |
 | `instrumentFamily` | `?InstrumentFamily` | `string(30)`, `enumType` | non | `NotNull` (§ 4.7) ; **dénormalisée** : écrite uniquement par `setInstrumentType()` (`= $type->family()`), **pas de `setInstrumentFamily()`** ; conservée pour le filtre `?famille=` et son index (ADR 0002, D6) |
 | `instrumentType` | `?InstrumentType` | `string(30)`, `enumType` | non | `NotNull` (§ 4.8) ; `setInstrumentType(InstrumentType $type)` synchronise `instrumentFamily` |
-| `priceInCents` | `int` | `integer` unsigned | non | `Positive`, `LessThanOrEqual(100 000 000)` (1 000 000 €) ; prix TTC, sans ventilation de TVA (Q6) |
+| `priceInCents` | `int` | `integer` unsigned | non | `Positive`, `LessThanOrEqual(Product::MAX_PRICE_IN_CENTS)` (9 999 000, soit 99 990 €) ; prix TTC, sans ventilation de TVA (Q6) |
 | `stock` | `int` | `integer` unsigned, défaut 0 | non | `PositiveOrZero`, `LessThanOrEqual(100 000)` ; **modifié côté vente uniquement par le `StockManager`** (§ 6) et par l'ajustement administrateur (`StockManager::adjust()`) |
 | `imageFilename` | `?string` | `string(255)` | oui | rempli par Vich (`fileNameProperty`) ; jamais de BLOB |
 | `imageFile` | `?File` | **non mappé** | — | `#[Vich\UploadableField(mapping: 'products', fileNameProperty: 'imageFilename')]` ; `Assert\Image(maxSize: '2M', mimeTypes: ['image/jpeg', 'image/png', 'image/webp'], maxWidth: 4000, maxHeight: 4000, maxPixels: 16 000 000, detectCorrupted: true)` |

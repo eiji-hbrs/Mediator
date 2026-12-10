@@ -40,14 +40,15 @@ final class RegistrationController extends AbstractController
         if ($form->isSubmitted()) {
             $status = Response::HTTP_UNPROCESSABLE_ENTITY;
 
-            // Limite de débit par IP, avant tout traitement : au-delà, aucun compte n'est créé.
-            if (!$this->registrationLimiter->create($request->getClientIp() ?? 'inconnue')->consume()->isAccepted()) {
-                $form->addError(new FormError('Trop de tentatives d\'inscription. Réessayez plus tard.'));
-
-                return $this->render('security/register.html.twig', ['form' => $form], new Response(status: Response::HTTP_TOO_MANY_REQUESTS));
-            }
-
             if ($form->isValid()) {
+                // Limite de débit par IP, juste avant la création : seuls les formulaires soumis et valides comptent
+                // (une faute de frappe ou un jeton CSRF invalide ne consomme pas le quota). Au-delà, aucun compte n'est créé.
+                if (!$this->registrationLimiter->create($request->getClientIp() ?? 'inconnue')->consume()->isAccepted()) {
+                    $form->addError(new FormError('Trop de tentatives d\'inscription. Réessayez plus tard.'));
+
+                    return $this->render('security/register.html.twig', ['form' => $form], new Response(status: Response::HTTP_TOO_MANY_REQUESTS));
+                }
+
                 try {
                     $user = $this->registration->register($form->getData());
                 } catch (EmailAlreadyUsedException $e) {

@@ -7,6 +7,7 @@ namespace App\Tests\Entity;
 use App\Entity\Product;
 use App\Enum\InstrumentFamily;
 use App\Enum\InstrumentType;
+use App\Service\StockManager;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -51,12 +52,17 @@ final class ProductTest extends KernelTestCase
         self::assertSame('Music Man', $produit->getBrand(), 'Les espaces doivent être nettoyés sans toucher à la casse.');
     }
 
+    public function testLaConstanteDeStockDuGestionnaireEstUnAliasDeCelleDuProduit(): void
+    {
+        self::assertSame(Product::MAX_STOCK, StockManager::MAX_STOCK, 'Une seule source de vérité pour le plafond de stock.');
+    }
+
     public function testLesBornesHautesDuPrixEtDuStockSontAppliquees(): void
     {
-        $limites = $this->produitValide()->setPriceInCents(100_000_000)->setStock(100_000);
+        $limites = $this->produitValide()->setPriceInCents(Product::MAX_PRICE_IN_CENTS)->setStock(100_000);
         self::assertCount(0, $this->valider($limites), 'Les valeurs aux bornes restent valides.');
 
-        $trop = $this->produitValide()->setPriceInCents(100_000_001)->setStock(100_001);
+        $trop = $this->produitValide()->setPriceInCents(Product::MAX_PRICE_IN_CENTS + 1)->setStock(100_001);
         $chemins = $this->chemins($this->valider($trop));
         self::assertContains('priceInCents', $chemins);
         self::assertContains('stock', $chemins);

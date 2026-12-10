@@ -56,7 +56,7 @@ final class PaymentProcessor
         try {
             $this->messageBus->dispatch(new CancelOrder($orderId));
         } catch (\Throwable $e) {
-            return $this->recoverFromConflict($e);
+            return $this->recoverFromConflict($e, PaymentFeedback::AbandonTemporaryFailure);
         }
 
         return PaymentFeedback::Abandoned;
@@ -107,7 +107,7 @@ final class PaymentProcessor
     }
 
     /** Verrou optimiste, transition devenue impossible (double clic) ou interblocage : pas d'erreur 500. */
-    private function recoverFromConflict(\Throwable $e): PaymentFeedback
+    private function recoverFromConflict(\Throwable $e, PaymentFeedback $onLockFailure = PaymentFeedback::TemporaryFailure): PaymentFeedback
     {
         foreach ($this->causes($e) as $cause) {
             if ($cause instanceof OptimisticLockException || $cause instanceof NotEnabledTransitionException) {
@@ -122,7 +122,7 @@ final class PaymentProcessor
                 $this->logger->warning('Paiement interrompu par un verrou de base de données.', ['exception' => $cause]);
                 $this->managerRegistry->resetManager();
 
-                return PaymentFeedback::TemporaryFailure;
+                return $onLockFailure;
             }
         }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service;
 
+use App\Entity\Product;
 use App\Entity\ShippingAddress;
 use App\Enum\InstrumentType;
 use App\Enum\OrderStatus;
@@ -56,6 +57,27 @@ final class OrderPlacerPlafondTest extends KernelTestCase
     public function testLeParametreDePlafondVaut10000000Centimes(): void
     {
         self::assertSame(10_000_000, self::getContainer()->getParameter('app.order_max_total_in_cents'));
+    }
+
+    public function testLePrixMaximalPlusLesFraisDePortTientSousLePlafondDeCommande(): void
+    {
+        $frais = self::getContainer()->getParameter('app.shipping_flat_fee_in_cents');
+        $plafond = self::getContainer()->getParameter('app.order_max_total_in_cents');
+
+        self::assertLessThanOrEqual($plafond, Product::MAX_PRICE_IN_CENTS + $frais, 'Le produit le plus cher doit rester commandable (1 exemplaire + port).');
+    }
+
+    public function testUnProduitAuPrixMaximalSeCommandeAvecLePort(): void
+    {
+        $frais = self::getContainer()->getParameter('app.shipping_flat_fee_in_cents');
+        $produit = ProductFactory::createOne(['instrumentType' => InstrumentType::UkuleleSoprano, 'priceInCents' => Product::MAX_PRICE_IN_CENTS, 'stock' => 1]);
+        $this->panier->add($produit);
+
+        $commande = $this->placeur->place(UserFactory::createOne(), $this->adresse(), $this->panier->fingerprint());
+
+        self::assertSame(Product::MAX_PRICE_IN_CENTS + $frais, $commande->getTotalInCents());
+        self::assertSame(OrderStatus::PendingPayment, $commande->getStatus());
+        self::assertSame(1, $this->nombreDeCommandes());
     }
 
     public function testUnTotalExactementAuPlafondEstAccepte(): void

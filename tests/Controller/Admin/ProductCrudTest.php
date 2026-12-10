@@ -106,7 +106,7 @@ final class ProductCrudTest extends WebTestCase
         yield '0,07' => ['0,07', 7];
         yield '0,29 (piège float)' => ['0,29', 29];
         yield '1129,03' => ['1129,03', 112903];
-        yield 'plafond 1 000 000' => ['1000000', 100_000_000];
+        yield 'plafond 99 990' => ['99990', 9_999_000];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('prixValides')]
@@ -125,7 +125,8 @@ final class ProductCrudTest extends WebTestCase
     public static function saisiesHorsBornes(): iterable
     {
         yield 'prix 50 000 000 €' => ['50000000', '0'];
-        yield 'prix juste au-dessus du plafond' => ['1000000,01', '0'];
+        yield 'prix juste au-dessus du plafond' => ['99990,01', '0'];
+        yield 'ancien plafond 1 000 000 €' => ['1000000', '0'];
         yield 'prix 1e20' => ['1e20', '0'];
         yield 'prix colossal' => ['99999999999999999999', '0'];
         yield 'stock 5 milliards' => ['50', '5000000000'];

@@ -119,7 +119,7 @@ final class InterblocagePaiementTest extends KernelTestCase
         self::assertSame(5, $em->find(Product::class, $produit->getId())->getStock(), 'Le stock ne doit pas changer.');
     }
 
-    public function testUnInterblocageALAbandonDonneAussiTemporaryFailure(): void
+    public function testUnInterblocageALAbandonDonneAbandonTemporaryFailure(): void
     {
         self::bootKernel();
         $order = $this->commandeEnAttente([[$this->produitDeTest(5), 1]]);
@@ -127,7 +127,7 @@ final class InterblocagePaiementTest extends KernelTestCase
 
         $feedback = $this->processeur($this->enveloppe($this->interblocage()))->process($order, $passerelle->createResult(PaymentOutcome::Abandoned));
 
-        self::assertSame(PaymentFeedback::TemporaryFailure, $feedback);
+        self::assertSame(PaymentFeedback::AbandonTemporaryFailure, $feedback);
     }
 
     public function testUneExceptionInconnueEstRelancee(): void
