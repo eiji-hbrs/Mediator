@@ -79,6 +79,7 @@ final class FakePaymentController extends AbstractController
             PaymentFeedback::Declined => ['error', 'Paiement refusé : fonds insuffisants. Vous pouvez réessayer.', 'app_fake_payment'],
             PaymentFeedback::Abandoned => ['info', 'Paiement abandonné : votre commande a été annulée.', 'app_order_show'],
             PaymentFeedback::OutOfStock => ['error', 'Un article n\'est plus disponible en quantité suffisante : votre commande a été annulée, rien n\'a été débité.', 'app_order_show'],
+            PaymentFeedback::TemporaryFailure => ['error', 'Le paiement n\'a pas pu aboutir, réessayez. Rien n\'a été débité.', 'app_fake_payment'],
             PaymentFeedback::AlreadyProcessed => ['info', 'Cette commande a déjà été traitée.', 'app_order_show'],
         };
         $this->addFlash($type, $message);

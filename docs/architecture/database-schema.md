@@ -1,22 +1,26 @@
 # Schéma de la base de données
 
-> Étape 4 de `PLAN.md` — conception par l'agent `architecte` (2026-12-03).
+> Étape 4 de `PLAN.md` — conception par l'agent `architecte` (2026-12-03), mise à jour par `redacteur-docs` (2026-12-10) d'après les entités, les migrations et la configuration réelles.
 > Décisions et justification : [ADR 0001 — Modèle de données](decisions/0001-modele-de-donnees.md),
-> [ADR 0002 — Marque et sous-type](decisions/0002-marque-et-sous-type.md).
+> [ADR 0002 — Marque et sous-type](decisions/0002-marque-et-sous-type.md),
+> [ADR 0003 — Commande et workflow](decisions/0003-commande-et-workflow-order-process.md).
 > Statut : **définitif** — options Q1 à Q7 validées par l'utilisateur le 2026-12-03 (voir § 9) ;
 > marque et sous-type (Q8, Q9) ajoutés le 2026-12-03 ; les variantes non retenues figurent en annexe A.
+> Ajouts depuis la conception : `customer_order.shipping_in_cents` et `order_item.product_brand` (ADR 0003, migration du 2026-12-08), table technique `messenger_messages` (migration du 2026-12-09).
 
-Contexte technique vérifié dans `vendor/` :
+Contexte technique vérifié dans `vendor/` et la configuration :
 
 - Doctrine ORM 3.8, DBAL 4.6, MariaDB 11.4 (`serverVersion=11.4.0-MariaDB` dans `DATABASE_URL`).
   DBAL choisit `MariaDB1010Platform`, **sans type UUID natif** : le type Doctrine `uuid`
   (`Symfony\Bridge\Doctrine\Types\UuidType`) est stocké en **`BINARY(16)`**.
 - Symfony Workflow 7.4 : le `MethodMarkingStore` sait lire et écrire une `BackedEnum`
   (conversion par `$type::from()` d'après le type du premier paramètre du setter).
-- Vich : mapping `products` (`public/uploads/products`, `SmartUniqueNamer`,
-  `delete_on_update` et `delete_on_remove` **à passer à `false`** — décision Q5, pour que les
+- Vich : mapping `products` (`public/uploads/products`, namer `UniqidNamer` depuis l'étape 11,
+  `delete_on_update` et `delete_on_remove` **à `false`** — décision Q5, pour que les
   images référencées par les `OrderItem` survivent au remplacement de l'image produit).
-- Messenger : transport `sync` uniquement (emails envoyés de façon synchrone).
+- Messenger : bus `command.bus` avec le middleware `doctrine_transaction` ; seul `SendOrderConfirmation`
+  passe par le transport `async` (Doctrine, table `messenger_messages`, `auto_setup=0`) ; les autres messages sont synchrones.
+  En test, le transport est `in-memory://` et la table est exclue du schéma comparé (`doctrine.yaml`, `when@test`).
 
 ---
 
@@ -32,6 +36,7 @@ Contexte technique vérifié dans `vendor/` :
 | `App\Enum\OrderStatus` | *(colonne `status`)* | Places du workflow `order_process` | — |
 | `App\Enum\InstrumentFamily` | *(colonne `instrument_family`)* | Famille d'instrument du produit (Q1), dérivée du type | — |
 | `App\Enum\InstrumentType` | *(colonne `instrument_type`)* | Sous-type d'instrument du produit (Q9) | — |
+| *(technique, Messenger)* | `messenger_messages` | File du transport `async` (§ 4.9) | BIGINT auto-incrémenté |
 
 Nommage des tables : la stratégie `underscore` est active (`doctrine.yaml`). `order` étant un
 **mot réservé SQL**, la table de `Order` est nommée explicitement `customer_order`
@@ -39,8 +44,8 @@ Nommage des tables : la stratégie `underscore` est active (`doctrine.yaml`). `o
 
 ## 2. Diagramme
 
-Schéma définitif (enums `InstrumentFamily` et `InstrumentType`, marque en texte, adresse
-embarquée, slug décoratif, référence lisible).
+Schéma réel après les quatre migrations (enums `InstrumentFamily` et `InstrumentType`, marque en texte, adresse
+embarquée, slug décoratif, référence lisible, frais de livraison et marque du snapshot).
 
 ```mermaid
 erDiagram
@@ -78,7 +83,8 @@ erDiagram
         binary16 customer_id FK
         varchar180 customer_email "snapshot"
         varchar20 status "OrderStatus"
-        int total_in_cents "unsigned"
+        int total_in_cents "unsigned, lignes + livraison"
+        int shipping_in_cents "unsigned, figé à la création"
         varchar150 shipping_full_name
         varchar255 shipping_street
         varchar255 shipping_street_complement "nullable"
@@ -97,6 +103,7 @@ erDiagram
         binary16 order_id FK "CASCADE"
         binary16 product_id FK "nullable, SET NULL"
         varchar150 product_name "snapshot"
+        varchar80 product_brand "snapshot"
         varchar255 product_image "snapshot, nullable"
         int unit_price_in_cents "snapshot, unsigned"
         int quantity "unsigned"
@@ -116,10 +123,10 @@ erDiagram
   l'uniformité : une seule façon d'écrire les requêtes, les factories et les routes.
 - **Requêtes sur un UUID** (BINARY(16)) : toujours typer le paramètre —
   `->setParameter('id', $uuid, UuidType::NAME)` ou `$uuid->toBinary()`. `find()`/`#[MapEntity]`
-  convertissent seuls. Routes : `requirements: ['id' => Requirement::UUID_V7]`.
+  convertissent seuls. Routes : `requirements: ['id' => Requirement::UUID]` (commandes) ou UUID v7 selon la route.
 - **Montants** : `int`, colonne `integer` `options: ['unsigned' => true]`, suffixe `InCents`
   dans le nom. **Aucun `float`, aucun `decimal`.** Formatage à l'affichage uniquement
-  (filtre Twig / `NumberFormatter`, devise EUR).
+  (filtre Twig `price` de `CatalogExtension`, devise EUR).
 - **Dates** : `\DateTimeImmutable`, type `datetime_immutable`. Fuseau du conteneur :
   `Europe/Paris` (`docker/php/php.ini`).
 - **Enums** : colonne `string` (`VARCHAR`) avec `enumType:`, **jamais de type `ENUM` SQL**
@@ -130,8 +137,7 @@ erDiagram
 
 ### 4.1 `User` — table `user`
 
-Implémente `UserInterface` et `PasswordAuthenticatedUserInterface` (généré par `make:user`
-à l'étape 7, puis aligné sur ce schéma — ou créé dès l'étape 4, voir § 10).
+Implémente `UserInterface` et `PasswordAuthenticatedUserInterface` (créé à l'étape 4, aligné à l'étape 7).
 
 | Propriété | Type PHP | Type Doctrine / colonne | Null | Validation / remarque |
 | --- | --- | --- | --- | --- |
@@ -154,21 +160,21 @@ Classe annotée `#[Vich\Uploadable]`.
 | --- | --- | --- | --- | --- |
 | `id` | `Uuid` | `uuid` PK | non | UUIDv7 |
 | `name` | `string` | `string(150)` | non | `NotBlank`, `Length(min: 2, max: 150)` |
-| `slug` | `string` | `string(170)`, index simple `idx_product_slug` (non unique, voir § 7) | non | slug décoratif de l'URL `/produit/{id}/{slug}` (301 si différent) ; généré depuis `name` (`AsciiSlugger`), non unique, jamais utilisé pour charger le produit |
+| `slug` | `string` | `string(170)`, index simple `idx_product_slug` (non unique, voir § 7) | non | slug décoratif de l'URL `/produit/{id}/{slug}` (301 si différent) ; généré depuis `name` (`AsciiSlugger`, minuscules, 170 caractères au plus), non unique, jamais utilisé pour charger le produit |
 | `description` | `string` | `text` | non | `NotBlank` |
 | `brand` | `string` | `string(80)` | non | `NotBlank`, `Length(max: 80)` ; marque en texte libre (ADR 0002, D7) ; le setter applique `trim()` et réduit les espaces multiples, **sans changer la casse** ; pas d'index (à créer avec un futur filtre par marque) |
 | `instrumentFamily` | `?InstrumentFamily` | `string(30)`, `enumType` | non | `NotNull` (§ 4.7) ; **dénormalisée** : écrite uniquement par `setInstrumentType()` (`= $type->family()`), **pas de `setInstrumentFamily()`** ; conservée pour le filtre `?famille=` et son index (ADR 0002, D6) |
 | `instrumentType` | `?InstrumentType` | `string(30)`, `enumType` | non | `NotNull` (§ 4.8) ; `setInstrumentType(InstrumentType $type)` synchronise `instrumentFamily` |
-| `priceInCents` | `int` | `integer` unsigned | non | `Positive` ; prix TTC, sans ventilation de TVA (Q6) |
-| `stock` | `int` | `integer` unsigned, défaut 0 | non | `PositiveOrZero` ; **modifié uniquement par le `StockManager`** côté vente (voir § 6) |
+| `priceInCents` | `int` | `integer` unsigned | non | `Positive`, `LessThanOrEqual(100 000 000)` (1 000 000 €) ; prix TTC, sans ventilation de TVA (Q6) |
+| `stock` | `int` | `integer` unsigned, défaut 0 | non | `PositiveOrZero`, `LessThanOrEqual(100 000)` ; **modifié côté vente uniquement par le `StockManager`** (§ 6) et par l'ajustement administrateur (`StockManager::adjust()`) |
 | `imageFilename` | `?string` | `string(255)` | oui | rempli par Vich (`fileNameProperty`) ; jamais de BLOB |
-| `imageFile` | `?File` | **non mappé** | — | `#[Vich\UploadableField(mapping: 'products', fileNameProperty: 'imageFilename')]` ; `Assert\Image(maxSize: '2M', mimeTypes: ['image/jpeg', 'image/png', 'image/webp'])` |
+| `imageFile` | `?File` | **non mappé** | — | `#[Vich\UploadableField(mapping: 'products', fileNameProperty: 'imageFilename')]` ; `Assert\Image(maxSize: '2M', mimeTypes: ['image/jpeg', 'image/png', 'image/webp'], maxWidth: 4000, maxHeight: 4000, maxPixels: 16 000 000, detectCorrupted: true)` |
 | `isActive` | `bool` | `boolean`, défaut `true` | non | produit visible et achetable ; **retrait du catalogue sans suppression** |
 | `createdAt` | `\DateTimeImmutable` | `datetime_immutable` | non | constructeur |
 | `updatedAt` | `\DateTimeImmutable` | `datetime_immutable` | non | mis à jour par `setImageFile()` si un fichier est fourni (obligatoire pour que Vich détecte un changement d'image seule) et par `#[ORM\PreUpdate]` |
 
 Méthode métier : `isPurchasable(int $quantity): bool` (`isActive && stock >= quantity`),
-utilisée par le panier (étape 8) et la création de commande (étape 9) — **vérification
+utilisée par le panier et par `OrderPlacer` — **vérification
 indicative**, la garantie se fait au décrément (§ 6).
 
 Contrainte de classe (ADR 0002, D9) : `#[Assert\Callback]` sur la méthode
@@ -182,31 +188,32 @@ Filet de sécurité contre un état écrit sans passer par le setter (réflexion
 
 | Propriété | Type PHP | Type Doctrine / colonne | Null | Validation / remarque |
 | --- | --- | --- | --- | --- |
-| `id` | `Uuid` | `uuid` PK | non | UUIDv7 ; utilisé dans les URL (`/commande/{id}`, `/paiement/{id}`) |
-| `reference` | `string` | `string(20)` **unique** | non | référence lisible `CMD-AAAAMMJJ-XXXXXX` (6 caractères base32 aléatoires), affichée dans l'email et le back-office |
+| `id` | `Uuid` | `uuid` PK | non | UUIDv7 ; utilisé dans les URL (`/compte/commandes/{id}`, `/commande/{id}/paiement-factice`) |
+| `reference` | `string` | `string(20)` **unique** | non | référence lisible `CMD-AAAAMMJJ-XXXXXX` (6 caractères de l'alphabet base32 de Crockford, sans I, L, O, U), affichée dans l'email et le back-office |
 | `customer` | `User` | `ManyToOne(inversedBy: 'orders')`, `customer_id` FK `onDelete: RESTRICT` | non | compte obligatoire (Q7) |
 | `customerEmail` | `string` | `string(180)` | non | snapshot de l'email au moment de la commande (destinataire de la confirmation) |
-| `status` | `OrderStatus` | `string(20)`, `enumType: OrderStatus::class` | non | initialisé à `OrderStatus::Cart` au constructeur ; **écrit uniquement par le workflow** (§ 5) |
-| `items` | `Collection<OrderItem>` | `OneToMany(mappedBy: 'order', cascade: ['persist'])` | — | `Count(min: 1)` ; pas d'`orphanRemoval` (lignes immuables) ; pas de `removeItem()` |
-| `totalInCents` | `int` | `integer` unsigned | non | **calculé** à la création = Σ `unitPriceInCents × quantity` ; pas de setter |
+| `status` | `OrderStatus` | `string(20)`, `enumType: OrderStatus::class` | non | initialisé à `OrderStatus::Cart` ; **écrit uniquement par le workflow** (§ 5) |
+| `items` | `Collection<OrderItem>` | `OneToMany(mappedBy: 'order', cascade: ['persist'])` | — | pas de contrainte `Count` sur l'entité : la garde `subject.getItems().count() > 0` de la transition `submit` impose au moins une ligne ; pas d'`orphanRemoval` (lignes immuables) ; pas de `removeItem()` |
+| `shippingInCents` | `int` | `integer` unsigned | non | frais de livraison TTC figés à la création (`app.shipping_flat_fee_in_cents` = 990, transmis par `OrderPlacer`) ; le constructeur refuse une valeur négative ; pas de setter |
+| `totalInCents` | `int` | `integer` unsigned | non | **calculé** à chaque `addItem()` = `shippingInCents` + Σ `unitPriceInCents × quantity` ; pas de setter. `getSubtotalInCents()` = total − livraison |
 | `shippingAddress` | `ShippingAddress` | `#[ORM\Embedded(class: ShippingAddress::class, columnPrefix: 'shipping_')]` | non | adresse figée à la commande (§ 4.5) |
-| `paymentProvider` | `?string` | `string(30)` | oui | `fake` ; `stripe` plus tard (renseigné par la `PaymentGatewayInterface`) |
-| `paymentReference` | `?string` | `string(255)` | oui | identifiant de transaction de la passerelle |
-| `paidAt` | `?\DateTimeImmutable` | `datetime_immutable` | oui | renseigné à la transition `pay` (subscriber ou `markAsPaid()` appelé par le subscriber) |
+| `paymentProvider` | `?string` | `string(30)` | oui | `fake` ; `stripe` plus tard (renseigné par `recordPayment()`, appelé par `PayOrderHandler`) |
+| `paymentReference` | `?string` | `string(255)` | oui | identifiant de transaction de la passerelle (`FAKE-…` pour la passerelle factice) |
+| `paidAt` | `?\DateTimeImmutable` | `datetime_immutable` | oui | renseigné par `markAsPaid()`, appelé par `OrderPaidSubscriber` sur `completed.pay` |
 | `version` | `int` | `integer`, `#[ORM\Version]` | non | **verrou optimiste** (double clic « Simuler succès », transitions admin concurrentes) |
 | `createdAt` | `\DateTimeImmutable` | `datetime_immutable` | non | constructeur |
 | `updatedAt` | `\DateTimeImmutable` | `datetime_immutable` | non | `#[ORM\PreUpdate]` |
 
-Construction : `Order::__construct(User $customer, ShippingAddress $address)` puis
-`addItem(OrderItem)` uniquement **avant** la sortie de la place `cart` (l'ajout lève une
-`LogicException` si `status !== OrderStatus::Cart`) ; le total est recalculé à chaque `addItem()`.
-La création complète (commande + lignes + transition `checkout`) se fait dans **une seule
-transaction** par un service `OrderFactory`/`CheckoutHandler` (étape 9).
+Construction : `Order::__construct(User $customer, ShippingAddress $shippingAddress, int $shippingInCents = 0)`
+fixe l'UUID, la référence, l'email client (snapshot), les dates et le statut `cart`.
+`addItem(OrderItem)` est refusé hors de la place `cart` (`LogicException`) ; la ligne doit appartenir à la commande.
+La création complète se fait dans **une seule transaction** par `OrderPlacer::place()` (étape 9) :
+création de la commande et des lignes, transition `submit`, `persist`. Le panier est vidé après le commit.
 
 ### 4.4 `OrderItem` — table `order_item` (snapshot immuable)
 
 Classe `final`, `#[ORM\Entity(readOnly: true)]` : Doctrine insère la ligne puis **ignore
-toute modification** au `flush()`. Tous les champs sont fixés par le constructeur ; **aucun setter**.
+toute modification** au `flush()`. Tous les champs sont fixés par le constructeur privé ; **aucun setter**.
 
 | Propriété | Type PHP | Type Doctrine / colonne | Null | Validation / remarque |
 | --- | --- | --- | --- | --- |
@@ -214,29 +221,28 @@ toute modification** au `flush()`. Tous les champs sont fixés par le constructe
 | `order` | `Order` | `ManyToOne(inversedBy: 'items')`, `order_id` FK `onDelete: CASCADE` | non | |
 | `product` | `?Product` | `ManyToOne`, `product_id` FK `onDelete: SET NULL` | oui | lien de traçabilité, **sert au décrément de stock** ; jamais utilisé pour l'affichage |
 | `productName` | `string` | `string(150)` | non | **snapshot** de `Product::name` |
+| `productBrand` | `string` | `string(80)` | non | **snapshot** de `Product::brand` (ADR 0003, D4) ; ajouté par migration |
 | `productImage` | `?string` | `string(255)` | oui | **snapshot** de `Product::imageFilename` (fichier conservé sur disque, Q5) |
-| `unitPriceInCents` | `int` | `integer` unsigned | non | **snapshot** de `Product::priceInCents` ; `Positive` |
-| `quantity` | `int` | `integer` unsigned | non | `Positive`, `LessThanOrEqual(99)` (plafond panier, à confirmer à l'étape 8) |
+| `unitPriceInCents` | `int` | `integer` unsigned | non | **snapshot** de `Product::priceInCents` |
+| `quantity` | `int` | `integer` unsigned | non | `≥ 1` (exception `InvalidArgumentException` à la construction) ; pas de maximum sur la ligne : le panier limite à 10 par produit (`CartService::MAX_QUANTITY_PER_LINE`) et le total de la commande à 100 000 € |
 
-Constructeur nommé recommandé : `OrderItem::fromProduct(Order $order, Product $product, int $quantity)`
-qui copie nom, image et prix. Méthode calculée `getLineTotalInCents(): int` (non stockée).
+Constructeur nommé : `OrderItem::fromProduct(Order $order, Product $product, int $quantity)`
+copie nom, marque, image et prix. Méthode calculée `getLineTotalInCents(): int` (non stockée).
 
 ### 4.5 `ShippingAddress` — embarquable (Q2)
 
-`#[ORM\Embeddable]`, `final readonly class` (valeur immuable, remplacée en bloc si besoin).
+`#[ORM\Embeddable]`, `final class` (valeur sans setter, propriétés `private` fixées au constructeur ; la conception initiale prévoyait `readonly`, non retenu dans le code).
 
 | Propriété | Type PHP | Colonne (`shipping_` + …) | Null | Validation |
 | --- | --- | --- | --- | --- |
 | `fullName` | `string` | `full_name` `string(150)` | non | `NotBlank`, `Length(max: 150)` |
-| `street` | `string` | `street` `string(255)` | non | `NotBlank` |
-| `streetComplement` | `?string` | `street_complement` `string(255)` | oui | |
-| `postalCode` | `string` | `postal_code` `string(20)` | non | `NotBlank`, `Length(max: 20)` (format libre : BE, NL, ES, FR…) |
-| `city` | `string` | `city` `string(100)` | non | `NotBlank` |
-| `countryCode` | `string` | `country_code` `string(2)` fixe | non | `Country` (ISO 3166-1 alpha-2) ; liste des pays livrés à décider à l'étape 9 |
+| `street` | `string` | `street` `string(255)` | non | `NotBlank`, `Length(max: 255)` |
+| `streetComplement` | `?string` | `street_complement` `string(255)` | oui | `Length(max: 255)` |
+| `postalCode` | `string` | `postal_code` `string(20)` | non | `NotBlank`, `Length(max: 20)` (format libre) |
+| `city` | `string` | `city` `string(100)` | non | `NotBlank`, `Length(max: 100)` |
+| `countryCode` | `string` | `country_code` `string(2)` fixe | non | `Country` (ISO 3166-1 alpha-2) ; pays livrés : `CheckoutData::COUNTRIES` = BE, FR, LU, NL, ES (ADR 0003) |
 
-Note : Doctrine hydrate les embarquables par réflexion ; une `readonly class` fonctionne
-(Doctrine ORM 3 gère les propriétés `readonly`). Si `dev-symfony` rencontre un problème,
-retomber sur une classe `final` à propriétés `private` sans setter.
+Note : Doctrine hydrate les embarquables par réflexion ; la classe `final` à propriétés `private` fonctionne sans `readonly`.
 
 ### 4.6 `App\Enum\OrderStatus`
 
@@ -252,9 +258,10 @@ enum OrderStatus: string
 }
 ```
 
-Méthodes conseillées : `label(): string` (libellé français ; implémentation de
-`TranslatableInterface` lors de la traduction), `isFinal(): bool` (`Cancelled`, `Refunded`).
-Les valeurs (`value`) sont **exactement** les noms de places du workflow `order_process`.
+Méthodes implémentées : `label(): string` (libellé français), `isFinal(): bool` (`Cancelled`, `Refunded`).
+Les valeurs (`value`) sont **exactement** les noms de places du workflow `order_process`
+(vérifié par `tests/Workflow/OrderProcessDefinitionTest.php`).
+Pas encore `TranslatableInterface` (traduction prévue).
 
 ### 4.7 `App\Enum\InstrumentFamily`
 
@@ -271,11 +278,9 @@ enum InstrumentFamily: string
 }
 ```
 
-Méthodes : `label(): string` (puis `TranslatableInterface` : clés `instrument_family.<value>`
-dans `translations/messages.{fr,en,nl,es}.yaml`), `group(): string` (`guitare` pour les trois
-guitares) pour un regroupement de navigation sans hiérarchie en base, et (ADR 0002)
-`hasSubtypes(): bool` = `count(InstrumentType::forFamily($this)) > 1` (faux pour les trois
-familles de guitare : leur type unique n'est pas réaffiché).
+Méthodes : `label(): string` (libellé français ; traduction future par `instrument_family.<value>`),
+`group(): string` (`guitare` pour les trois guitares) pour un regroupement de navigation sans hiérarchie en base, et (ADR 0002)
+`hasSubtypes(): bool` (faux pour les trois familles de guitare : leur type unique n'est pas réaffiché).
 
 ### 4.8 `App\Enum\InstrumentType` (ADR 0002)
 
@@ -308,90 +313,115 @@ Méthodes : `label(): string` (libellé complet, affichable seul ; traduction fu
 `static forFamily(InstrumentFamily $family): list<self>` (ordre de déclaration). Colonne
 `VARCHAR(30)` (valeur la plus longue : 18 caractères). Ajouter un cas ne demande aucune migration.
 
-## 5. Statut de commande et workflow `order_process` (préparation de l'étape 9)
+### 4.9 Table technique `messenger_messages`
 
-Contrainte : le métier n'appelle **jamais** `setStatus()`. Or le `MethodMarkingStore` exige
-une méthode publique `set<Property>()`. Conception retenue :
+Pas d'entité : table de la file Doctrine du transport `async` (`MESSENGER_TRANSPORT_DSN=doctrine://default?queue_name=async&auto_setup=0`).
+Créée par la migration `Version20261209095359` (`auto_setup=0` : jamais de création à la volée).
 
-- propriété Doctrine **`private OrderStatus $status`** ;
+| Colonne | Type | Null | Remarque |
+| --- | --- | --- | --- |
+| `id` | `BIGINT AUTO_INCREMENT` PK | non | |
+| `body` | `LONGTEXT` | non | message sérialisé |
+| `headers` | `LONGTEXT` | non | enveloppe Messenger (stamps) |
+| `queue_name` | `VARCHAR(190)` | non | `async` ou `failed` |
+| `created_at` | `DATETIME` | non | |
+| `available_at` | `DATETIME` | non | date de disponibilité (relances : 1 s, 3 s, 9 s) |
+| `delivered_at` | `DATETIME` | oui | |
+
+Index : `(queue_name, available_at, delivered_at, id)`. Consommée par le service `worker` (voir [docker-setup.md](../devops/docker-setup.md)).
+
+## 5. Statut de commande et workflow `order_process`
+
+Contrainte : le métier n'appelle **jamais** `setStatus()`. Le `MethodMarkingStore` exige
+une méthode publique `set<Property>()` : la propriété est donc protégée par une paire dédiée, nommée pour décourager tout autre usage.
+
+- propriété Doctrine **`private OrderStatus $status = OrderStatus::Cart`** (`enumType`) ;
 - lecture publique **`getStatus(): OrderStatus`** (affichage, filtres, EasyAdmin) ;
 - **aucune méthode `setStatus()`** ;
-- accès réservé au workflow par une paire dédiée, nommée pour décourager tout autre usage :
-  `getWorkflowMarking(): OrderStatus` et
+- accès réservé au workflow : `getWorkflowMarking(): OrderStatus` et
   `setWorkflowMarking(OrderStatus $marking, array $context = []): void` (PHPDoc `@internal`
-  « réservé au marking store du workflow `order_process` »).
+  « réservé au marking store du workflow `order_process` »). Seul le workflow les appelle (vérifié par `tests/Architecture/WorkflowMarkingUsageTest.php`).
 
-Configuration prévue (étape 9, `config/packages/workflow.yaml`) :
+Configuration réelle (`config/packages/workflow.yaml`) :
 
 ```yaml
 framework:
     workflows:
         order_process:
             type: state_machine
+            audit_trail:
+                enabled: '%kernel.debug%'
             marking_store:
                 type: method
                 property: workflowMarking   # → getWorkflowMarking() / setWorkflowMarking()
             supports: [App\Entity\Order]
-            initial_marking: cart
-            places: [cart, pending_payment, paid, shipped, cancelled, refunded]
+            places: 'App\Enum\OrderStatus::*'
+            initial_marking: !php/enum App\Enum\OrderStatus::Cart
             transitions:
-                checkout: { from: cart, to: pending_payment }
-                pay:      { from: pending_payment, to: paid }
-                ship:     { from: paid, to: shipped }
-                cancel:   { from: [cart, pending_payment], to: cancelled }
-                refund:   { from: [paid, shipped], to: refunded }
+                submit:  { from: cart,            to: pending_payment, guard: 'subject.getItems().count() > 0' }
+                pay:     { from: pending_payment, to: paid }
+                ship:    { from: paid,            to: shipped }
+                cancel:  { from: pending_payment, to: cancelled }
+                refund:  { from: [paid, shipped], to: refunded }
 ```
 
-Le typage `OrderStatus` du paramètre suffit : Workflow 7.4 convertit la place (chaîne) par
-`OrderStatus::from()`. Les noms de transitions sont **proposés** ; l'étape 9 (`architecte`) les
-confirme. Un test d'architecture (étape 9, `testeur`) vérifiera qu'aucun fichier de `src/`
-hors entité n'appelle `setWorkflowMarking(`. Alternative écartée : marking store personnalisé
-écrivant la propriété privée par réflexion (plus de code, contourne l'outil natif).
+Graphe (équivalent de `workflow:dump order_process`) :
 
-Aucune colonne n'est ajoutée pour l'historique des transitions (hors périmètre ; une table
-`order_status_history` pourra venir avec Stripe/remboursements).
+```mermaid
+stateDiagram-v2
+    [*] --> cart
+    cart --> pending_payment : submit (au moins une ligne)
+    pending_payment --> paid : pay
+    pending_payment --> cancelled : cancel
+    paid --> shipped : ship
+    paid --> refunded : refund
+    shipped --> refunded : refund
+    cancelled --> [*]
+    refunded --> [*]
+```
 
-## 6. Stock et concurrence (préparation de l'étape 10)
+| Transition | De | Vers | Garde | Déclencheur |
+| --- | --- | --- | --- | --- |
+| `submit` | `cart` | `pending_payment` | au moins une ligne | `OrderPlacer::place()` |
+| `pay` | `pending_payment` | `paid` | — | `PayOrderHandler` (message `PayOrder`) ; effets dans `OrderPaidSubscriber` |
+| `cancel` | `pending_payment` | `cancelled` | — | `CancelOrderHandler` (abandon, rupture de stock, action admin) |
+| `ship` | `paid` | `shipped` | — | admin, `ShipOrderHandler` |
+| `refund` | `paid`, `shipped` | `refunded` | — | admin, `RefundOrderHandler` (sans remise en stock ni appel à la passerelle) |
 
-Stratégie retenue : **décrément atomique conditionnel** dans un service `App\Service\StockManager`
-appelé par l'`EventSubscriber` de `workflow.order_process.completed.pay` :
+`cart` n'a pas de sortie vers `cancelled` (une commande `cart` n'est pas persistée). Aucune garde de sécurité sur les transitions (ADR 0003). L'historique des transitions n'est pas stocké en base (`audit_trail` actif seulement en debug) ; une table `order_status_history` pourra venir plus tard.
+
+## 6. Stock et concurrence (étape 10, implémentée)
+
+Décrément au paiement, dans `App\Service\StockManager::decrementFor(Order)`, appelé par
+`OrderPaidSubscriber` sur `workflow.order_process.completed.pay` :
 
 ```sql
-UPDATE product SET stock = stock - :qty WHERE id = :id AND stock >= :qty
+UPDATE product SET stock = stock - :quantity WHERE id = :id AND stock >= :quantity AND is_active = true
 ```
 
-(en DQL `UPDATE App\Entity\Product p SET p.stock = p.stock - :qty WHERE p.id = :id AND p.stock >= :qty`,
-paramètre `id` typé `UuidType::NAME`). Si le nombre de lignes affectées vaut 0 → exception
-métier `InsufficientStockException`.
+(en DQL, paramètre `id` typé `UuidType::NAME`). Un `UPDATE` affectant 0 ligne → `InsufficientStockException`
+(« n'est plus disponible », produit retiré compris). Un produit absent (`product_id` NULL) lève la même exception.
 
-Garanties complémentaires :
+Garanties :
 
-1. **Transaction unique** : le handler de paiement exécute
-   `EntityManager::wrapInTransaction()` autour de `workflow->apply($order, 'pay')` + `flush()`.
-   Le subscriber s'exécutant pendant `apply()`, ses `UPDATE` font partie de la même transaction :
-   une rupture de stock annule aussi la transition (la commande reste `pending_payment`).
-   Après un rollback, l'`EntityManager` est fermé/incohérent : le handler doit le signaler
-   (flash) sans réutiliser l'entité en mémoire.
-2. **Ordre des décréments** : trier les lignes par `product.id` avant les `UPDATE` (évite les
-   interblocages entre deux commandes portant sur les mêmes produits).
-3. **`#[ORM\Version]` sur `Order`** : deux requêtes « Simuler succès » simultanées ne peuvent
-   pas payer deux fois (la seconde lève `OptimisticLockException` au `flush()` → rollback,
-   y compris de ses décréments).
-4. **Colonne `stock` unsigned** : filet de sécurité — MariaDB (mode strict) refuse toute valeur
-   négative.
-5. `product_id` peut être `NULL` (produit supprimé) : le `StockManager` traite ce cas comme
-   une indisponibilité (exception), d'où la recommandation de désactiver (`isActive = false`)
-   plutôt que supprimer un produit.
-6. Les `UPDATE` DQL contournent l'UnitOfWork : les entités `Product` déjà chargées doivent être
-   rafraîchies (`refresh()`) si elles sont réutilisées dans la même requête.
+1. **Transaction unique** : `PayOrder` est dispatché sur `command.bus`, dont le middleware `doctrine_transaction`
+   englobe `PayOrderHandler` (`apply('pay')`) et le subscriber. Une rupture annule aussi la transition.
+   `PaymentProcessor` intercepte alors l'exception, réinitialise l'`EntityManager` et envoie `CancelOrder`
+   dans une nouvelle transaction : la commande est annulée, « rien n'a été débité ».
+2. **Ordre des décréments** : lignes triées par UUID (`ksort`) avant les `UPDATE`, pour éviter les interblocages.
+3. **`#[ORM\Version]` sur `Order`** : deux « Simuler succès » simultanés ne paient pas deux fois ; la seconde
+   transaction lève `OptimisticLockException`, traduite par `PaymentProcessor` en « déjà traitée » (sans erreur 500).
+4. **Colonne `stock` unsigned** : filet de sécurité — MariaDB (mode strict) refuse toute valeur négative.
+5. **Interblocage ou délai de verrou** (`DeadlockException`, `LockWaitTimeoutException`) : transaction annulée par la base,
+   message « réessayez, rien n'a été débité » (`PaymentFeedback::TemporaryFailure`).
+6. Les `UPDATE` DQL contournent l'UnitOfWork : ne pas réutiliser une entité `Product` chargée avant le décrément.
+7. **Email** : `SendOrderConfirmation` est dispatché avec `DispatchAfterCurrentBusStamp` : il part après le commit,
+   jamais pour une commande annulée. Transport `async` (Doctrine, § 4.9).
 
-Point pour l'étape 10 : l'email de confirmation est envoyé de façon **synchrone** (transport
-`sync`) ; s'il part dans le subscriber puis que la transaction échoue, un email serait envoyé
-pour une commande non payée. À trancher à l'étape 10 : envoi après commit, ou transport
-Messenger `doctrine` (le message est alors annulé avec la transaction ; nécessite la table
-`messenger_messages` et donc une migration).
+Ajustement administrateur : `StockManager::adjust(Uuid $id, int $delta): bool` (utilisé par `ProductCrudController`).
+`UPDATE` conditionnel borné dans `[0 ; 100 000]` (`StockManager::MAX_STOCK`), sans lecture-écriture ; `false` si refusé, rien n'est modifié.
 
-Alternatives écartées : verrou pessimiste `SELECT … FOR UPDATE` sur chaque produit (correct mais
+Alternatives écartées (ADR 0001 D5) : verrou pessimiste `SELECT … FOR UPDATE` sur chaque produit (correct mais
 plus verbeux et plus long à tenir) ; `#[ORM\Version]` sur `Product` (provoque des conflits avec
 l'édition EasyAdmin et impose de relire/rejouer en cas d'échec).
 
@@ -400,14 +430,15 @@ l'édition EasyAdmin et impose de relire/rejouer en cas d'échec).
 | Table | Index / contrainte | Raison |
 | --- | --- | --- |
 | `user` | `UNIQ email` | connexion, unicité du compte |
-| `product` | `IDX (is_active, instrument_family)` | filtrage du catalogue (`?famille=`) ; inchangé par l'ADR 0002 |
+| `product` | `IDX (is_active, instrument_family)` (`idx_product_active_family`) | filtrage du catalogue (`?famille=`) ; inchangé par l'ADR 0002 |
 | `product` | *(aucun index sur `brand` ni `instrument_type`)* | aucun filtre ne les utilise (ADR 0002, D7-D8) ; un filtre `?marque=` ajoutera `IDX (is_active, brand)` ; un filtre `?type=` remplacera l'index famille par `IDX (is_active, instrument_family, instrument_type)`, le dépôt filtrant alors sur la famille **et** le type |
-| `product` | `IDX (created_at)` | tri « nouveautés » |
-| `product` | `IDX slug` (`idx_product_slug`, non unique) | déclaré dans l'entité lors de l'implémentation ; inutile au chargement (toujours par UUID), conservé car inoffensif |
+| `product` | `IDX (created_at)` (`idx_product_created_at`) | tri « nouveautés » |
+| `product` | `IDX slug` (`idx_product_slug`, non unique) | inutile au chargement (toujours par UUID), conservé car inoffensif |
 | `customer_order` | `UNIQ reference` | référence lisible unique |
-| `customer_order` | `IDX (customer_id, created_at)` | « Mes commandes » triées |
-| `customer_order` | `IDX (status)` | filtres EasyAdmin |
+| `customer_order` | `IDX (customer_id, created_at)` (`idx_order_customer_created`) | « Mes commandes » triées |
+| `customer_order` | `IDX (status)` (`idx_order_status`) | filtres EasyAdmin |
 | `order_item` | `IDX order_id`, `IDX product_id` (créés avec les FK) | |
+| `messenger_messages` | `IDX (queue_name, available_at, delivered_at, id)` | lecture de la file par le worker |
 
 Clés étrangères :
 
@@ -424,14 +455,13 @@ compare pas les `CHECK` (elles seraient invisibles pour `doctrine:schema:validat
 ## 8. Règles de cohérence (invariants)
 
 1. Aucun `float` ni `decimal` pour un montant ; tout montant est un `int` en centimes, `>= 0`.
-2. `Order::totalInCents` = Σ (`unitPriceInCents × quantity`) de ses lignes ; calculé par l'entité,
+2. `Order::totalInCents` = `shippingInCents` + Σ (`unitPriceInCents × quantity`) de ses lignes ; calculé par l'entité,
    jamais saisi. Test unitaire obligatoire.
 3. Une `Order` hors place `cart` a au moins une ligne ; ses lignes ne changent plus.
 4. `OrderItem` est immuable (`readOnly: true`, pas de setter) ; affichage d'une commande
    **toujours** depuis le snapshot, jamais depuis `product`.
 5. `Order::status` n'est modifié que par le workflow `order_process` (`setWorkflowMarking()`).
-6. `Product::stock >= 0` ; décrément uniquement par `StockManager` (et réapprovisionnement par
-   l'admin dans EasyAdmin).
+6. `Product::stock >= 0` ; décrément de vente uniquement par `StockManager::decrementFor()` ; réapprovisionnement par l'admin via `StockManager::adjust()`.
 7. Les URL publiques n'exposent que des UUIDv7 (produit, commande).
 8. Les fichiers image restent sur disque (`public/uploads/products/`) ; la base ne stocke que
    le nom de fichier.
@@ -451,54 +481,27 @@ compare pas les `CHECK` (elles seraient invisibles pour `doctrine:schema:validat
 | Q5 | Images Vich | `delete_on_update: false`, `delete_on_remove: false` (mapping `products`) | aucune colonne ; `config/packages/vich_uploader.yaml` |
 | Q6 | Prix et TVA | prix TTC, sans ventilation | aucune colonne de TVA |
 | Q7 | Commande sans compte | compte obligatoire | `customer_order.customer_id` non nul |
-| Q8 | Marque | texte libre `brand` sur `Product`, pas d'entité `Brand` | colonne `product.brand VARCHAR(80)` non nulle, sans index |
+| Q8 | Marque | texte libre `brand` sur `Product`, pas d'entité `Brand` | colonne `product.brand VARCHAR(80)` non nulle, sans index ; copie `order_item.product_brand` (ADR 0003, D4) |
 | Q9 | Sous-type | enum `InstrumentType` (`family()`), un type unique par famille de guitare, famille dérivée du type et validée par `Assert\Callback` | colonne `product.instrument_type VARCHAR(30)` non nulle ; `instrument_family` conservée |
 
 Détail argumenté et alternatives : [ADR 0001](decisions/0001-modele-de-donnees.md) (Q1 à Q7),
-[ADR 0002](decisions/0002-marque-et-sous-type.md) (Q8, Q9) ; variantes non retenues : annexe A.
+[ADR 0002](decisions/0002-marque-et-sous-type.md) (Q8, Q9), [ADR 0003](decisions/0003-commande-et-workflow-order-process.md)
+(workflow, frais de livraison, pays) ; variantes non retenues : annexe A.
 
-## 10. Ordre de création (entités et migrations)
+## 10. Migrations
 
-Conception initiale : une migration par lot, générée par `make:migration`, relue, appliquée avec
-`doctrine:migrations:migrate -n`, puis contrôlée par `doctrine:schema:validate`. Chaque `down()`
-doit être réversible. Jamais `doctrine:schema:update --force`.
+Une migration par évolution, générée par `make:migration`, relue, appliquée avec
+`doctrine:migrations:migrate -n`. Chaque `down()` doit être réversible. Jamais `doctrine:schema:update --force`.
 
-**Réalisé (2026-12-03) :** la base étant vide, les trois lots ont été regroupés dans une seule
-migration « schéma initial », `migrations/Version20261203093730.php` (tables `user`, `product`,
-`customer_order`, `order_item`), `down()` testé. Les migrations suivantes seront une par
-évolution.
+| Migration | Contenu |
+| --- | --- |
+| `Version20261203093730` | schéma initial : tables `user`, `product`, `customer_order`, `order_item`, FK et index (base vide regroupée en une migration) |
+| `Version20261203104808` | marque et sous-type (ADR 0002) : `product.brand` et `product.instrument_type` ajoutés, remplis (`'À renseigner'` et type par défaut de la famille) puis passés en `NOT NULL` |
+| `Version20261208144612` | ADR 0003 : `customer_order.shipping_in_cents` et `order_item.product_brand` (`NOT NULL`) |
+| `Version20261209095359` | table `messenger_messages` (transport `async`, § 4.9) |
 
-1. **Enums** `App\Enum\OrderStatus` et `App\Enum\InstrumentFamily` — pas de migration.
-2. **Lot 1 — `User`** (`make:user` possible : `email` comme identifiant, hachage activé ; puis
-   UUIDv7 et champs du § 4.1). Le fournisseur `security.yaml` reste à l'étape 7.
-   Migration `Version…` : table `user`.
-3. **Lot 2 — catalogue** : `Product` (Vich) ; passage de `delete_on_update` et
-   `delete_on_remove` à `false` dans `vich_uploader.yaml`. Migration : table `product`.
-4. **Lot 3 — commande** : `ShippingAddress`, `Order`, `OrderItem`.
-   Migration : tables `customer_order` et `order_item`, FK et index.
-5. Vérifications : `doctrine:schema:validate`, `doctrine:migrations:migrate prev` puis
-   `migrate` (test du `down()`), lints (`verificateur`).
-
-Table `messenger_messages` : **non** créée à cette étape (dépend de la décision de l'étape 10).
-
-### Migration « marque et sous-type » (ADR 0002, à créer)
-
-Générée par `make:migration` après modification de `Product`, puis **éditée à la main** pour
-remplir les lignes existantes avant le passage en `NOT NULL` (une colonne enum vide ferait
-échouer l'hydratation). `up()` :
-
-1. `ALTER TABLE product ADD brand VARCHAR(80) DEFAULT NULL, ADD instrument_type VARCHAR(30) DEFAULT NULL` ;
-2. `UPDATE product SET brand = 'À renseigner'` ;
-3. `UPDATE product SET instrument_type = CASE instrument_family
-   WHEN 'lyre' THEN 'lyre_7_cordes' WHEN 'ukulele' THEN 'ukulele_soprano'
-   WHEN 'luth' THEN 'luth_renaissance' WHEN 'harpe' THEN 'harpe_celtique'
-   ELSE instrument_family END` (les trois familles de guitare ont un type de même valeur) ;
-4. `ALTER TABLE product MODIFY brand VARCHAR(80) NOT NULL, MODIFY instrument_type VARCHAR(30) NOT NULL`.
-
-`down()` : `ALTER TABLE product DROP brand, DROP instrument_type`. Aucun index ajouté ni
-supprimé. Les valeurs de remplissage sont provisoires : la base de dev est ensuite rechargée par
-`doctrine:fixtures:load -n`. Vérifications : `doctrine:schema:validate` (mapping sans `default`,
-donc colonnes sans `DEFAULT` en base), `doctrine:migrations:migrate prev` puis `migrate`.
+Le remplissage de la migration « marque et sous-type » est provisoire : la base de dev est rechargée par
+`doctrine:fixtures:load -n`. Vérifications : `doctrine:schema:validate`, `doctrine:migrations:migrate prev` puis `migrate` (test du `down()`).
 
 ## Annexe A — Variantes écartées (pour mémoire, ne pas implémenter)
 

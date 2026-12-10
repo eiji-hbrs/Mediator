@@ -84,15 +84,15 @@ final class ProductCrudTest extends WebTestCase
         self::assertCount(0, $client->getCrawler()->filter('[name*="[id]"]'));
     }
 
-    /** Soumet le formulaire d'édition avec un prix et un stock saisis tels quels. */
-    private function soumettreEdition(KernelBrowser $client, string $id, string $prix, string $stock): void
+    /** Soumet le formulaire d'édition avec un prix et un ajustement de stock saisis tels quels (en édition, le stock lui-même n'est plus saisissable). */
+    private function soumettreEdition(KernelBrowser $client, string $id, string $prix, string $ajustementStock): void
     {
         $crawler = $client->request('GET', $this->urlAdmin('product', 'edit', $id));
         self::assertResponseIsSuccessful();
         $formulaire = $crawler->filter('form[name="Product"]')->form();
         $valeurs = $formulaire->getPhpValues();
         $valeurs['Product']['priceInCents'] = $prix;
-        $valeurs['Product']['stock'] = $stock;
+        $valeurs['Product']['stockAdjustment'] = $ajustementStock;
 
         $client->request($formulaire->getMethod(), $formulaire->getUri(), $valeurs, $formulaire->getPhpFiles());
         self::getContainer()->get('doctrine')->getManager()->clear();
@@ -116,7 +116,7 @@ final class ProductCrudTest extends WebTestCase
         $this->connecterAdmin($client);
         $id = ProductFactory::createOne(['priceInCents' => 5000, 'stock' => 3])->getId()->toRfc4122();
 
-        $this->soumettreEdition($client, $id, $saisie, '3');
+        $this->soumettreEdition($client, $id, $saisie, '0');
 
         self::assertSame($attendu, self::getContainer()->get(ProductRepository::class)->find($id)->getPriceInCents());
     }
@@ -124,24 +124,24 @@ final class ProductCrudTest extends WebTestCase
     /** @return iterable<string, array{string, string}> */
     public static function saisiesHorsBornes(): iterable
     {
-        yield 'prix 50 000 000 €' => ['50000000', '3'];
-        yield 'prix juste au-dessus du plafond' => ['1000000,01', '3'];
-        yield 'prix 1e20' => ['1e20', '3'];
-        yield 'prix colossal' => ['99999999999999999999', '3'];
+        yield 'prix 50 000 000 €' => ['50000000', '0'];
+        yield 'prix juste au-dessus du plafond' => ['1000000,01', '0'];
+        yield 'prix 1e20' => ['1e20', '0'];
+        yield 'prix colossal' => ['99999999999999999999', '0'];
         yield 'stock 5 milliards' => ['50', '5000000000'];
         yield 'stock juste au-dessus du plafond' => ['50', '100001'];
         yield 'stock 1e20' => ['50', '1e20'];
-        yield 'prix négatif' => ['-5', '3'];
+        yield 'prix négatif' => ['-5', '0'];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('saisiesHorsBornes')]
-    public function testPrixOuStockHorsBornesDonneUneErreurDeFormulaire(string $prix, string $stock): void
+    public function testPrixOuStockHorsBornesDonneUneErreurDeFormulaire(string $prix, string $ajustementStock): void
     {
         $client = $this->creerClient();
         $this->connecterAdmin($client);
         $id = ProductFactory::createOne(['priceInCents' => 5000, 'stock' => 3])->getId()->toRfc4122();
 
-        $this->soumettreEdition($client, $id, $prix, $stock);
+        $this->soumettreEdition($client, $id, $prix, $ajustementStock);
 
         self::assertResponseStatusCodeSame(422);
         $produit = self::getContainer()->get(ProductRepository::class)->find($id);

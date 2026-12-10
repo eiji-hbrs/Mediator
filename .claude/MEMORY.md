@@ -4,8 +4,11 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
+- **2026-12-10 10:25** — Branche `feature/12-qualite` (partie de `84c7719`), changements non committés. Étape 12 terminée : audit complet + corrections + tests (`verificateur` OK, 307 tests ; fiche `2026-12-10_10-19`) et documentation (fiche `2026-12-10_10-25`).
+  - `main` = `84c7719` (PR #10 : étape 11). Étapes 1 à 11 fusionnées.
+  - Ensuite : committer et fusionner l'étape 12, puis étape 13 (CI + préprod). Ne rien lancer sans demande explicite de l'utilisateur.
+  - Si `vendor/` manque (nouveau clone) : `composer install` dans le conteneur, migrations, fixtures, `docker compose restart worker`.
 - **2026-12-09 15:21** — Branche `feature/11-back-office` (partie de `cb9f34d`), changements non committés. Étape 11 terminée, auditée, corrigée et vérifiée OK.
-  - `main` = `cb9f34d` (PR #9 : étape 10 + email asynchrone). Étapes 1 à 10 fusionnées.
   - Étape 11 : EasyAdmin 5 sur `/admin` (Dashboard, CRUD Product/User/Order), transitions admin `ship`/`cancel`/`refund` (POST + CSRF, `OrderAdminTransitioner` → messages `ShipOrder`/`CancelOrder`/`RefundOrder` sur `command.bus`), namer Vich `UniqidNamer`, audit B1–B4 corrigé. PHPUnit : 256 tests, 0 notice. Fiche `2026-12-09_15-21`.
   - Démo : `admin@example.test` / `client@example.test`, mot de passe `password` (dev/test uniquement).
   - Incident : `.claude/MEMORY.md` retrouvé écrasé à 14:30 par une version du 2026-12-03 reformatée (échappements `\_`) ; restauré depuis le commit, copie de la version écrasée dans le scratchpad de la session.
@@ -25,7 +28,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Copier la marque dans le snapshot `OrderItem` ? — oui, `productBrand` (ADR 0003 D4, 2026-12-08)
 - [x] Rendre la base de test reproductible : script d'init MariaDB (`docker/mariadb/`) qui crée `app_test` et donne les droits à `app` — agent `devops` (2026-12-08)
 - [x] Étape 7 : authentification + audit `auditeur-securite` + corrections M1/B3/I4/I5 — `verificateur` OK (2026-12-08)
-- [ ] Audit étape 7, reporté : B2 mots de passe compromis (`NotCompromisedPassword(skipOnError)`), B4 inscriptions simultanées (500), B5 vérification d'email, B6 ports Docker sur 127.0.0.1, I1 déconnexion en POST
+- [ ] Audit étape 7, reporté : B5 vérification d'email, I1 déconnexion en POST (plus tard) — B2, B4 corrigés et B6 fait (2026-12-10)
 - [ ] Préprod (audit étape 7) : cookies `secure`/`samesite`, `trusted_proxies`/`trusted_hosts`, `APP_SECRET` propre, en-têtes nginx (HSTS, CSP…)
 - [x] Remplacer le test `/admin` (règle `access_map`) par un vrai test 403/200 quand EasyAdmin sera installé ; `#[IsGranted('ROLE_ADMIN')]` sur le Dashboard (2026-12-09, `AccesAdminTest`)
 - [x] Étape 8 : panier de session + composants Live — `dev-symfony`, `testeur`, `verificateur` OK (2026-12-08)
@@ -33,17 +36,22 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Étape 9 : commande + workflow `order_process` + voter (pas d'IDOR) — `architecte`, `dev-symfony`, `migrations`, `testeur`, `verificateur` OK (2026-12-08)
 - [x] Tests à écrire (`testeur`) : total de `Order`, snapshot `OrderItem`, `addItem()` refusé hors `cart`, enum ↔ places du workflow, seul le workflow appelle `setWorkflowMarking()` (2026-12-08)
 - [x] Étape 10 : paiement factice + audit (H1, M1, M2, B1, B4 corrigés) — `dev-symfony`, `testeur`, `auditeur-securite`, `verificateur` OK (2026-12-09)
-- [ ] Audit étape 10, reporté : M3 `trusted_proxies` + tester le checkout en HTTPS (CSRF stateless) ; B2 `/payer` en POST quand Stripe arrive ; B3 deadlock/lock timeout → message « réessayez » ; B6 pas d'adresse email dans les logs SMTP ; `FAKE_PAYMENT_ENABLED=0` en préprod/prod
+- [ ] Audit étape 10, reporté : M3 `trusted_proxies` + tester le checkout en HTTPS (CSRF stateless) ; B2 `/payer` en POST quand Stripe arrive ; (B3 corrigé 2026-12-10) ; B6 pas d'adresse email dans les logs SMTP ; `FAKE_PAYMENT_ENABLED=0` en préprod/prod
 - [x] Email asynchrone avec retry + conteneur `worker` ; ports de dev sur `127.0.0.1` (B6 audit 7, B5 audit 10) — `dev-symfony`, `migrations`, `devops`, `verificateur` OK (2026-12-09)
-- [ ] Documenter le worker, les ports 127.0.0.1 et `PMA_PORT` dans `docs/devops/docker-setup.md` — agent `redacteur-docs`
+- [x] Documenter le worker, les ports 127.0.0.1 et `PMA_PORT` dans `docs/devops/docker-setup.md` — agent `redacteur-docs` (2026-12-10)
 - [x] Ajouter `/nul` au `.gitignore` (fichier parasite créé par `curl -o /dev/null` lancé depuis Git Bash) (2026-12-09)
 - [x] Étape 11 : back-office EasyAdmin + transitions admin + audit (B1 dimensions d'image, B2 plafonds prix/stock et prix saisi en entier, B3 nginx uploads images seules + `nosniff`, B4 tests d'injection) — `admin-crud`, `dev-symfony`, `testeur`, `auditeur-securite`, `devops`, `verificateur` OK (2026-12-09)
-- [ ] Audit étape 11, reporté : I1 version de la commande dans le formulaire de transition ; I2 `refund` devra appeler la passerelle (Stripe) ; I3 routes `/admin/_ea_ui_kit` hors dev ; I4 garder au moins un admin ; I5 identifiant du jeton CSRF construit à deux endroits ; `confirm()` inline à passer en Stimulus avant une CSP stricte ; emails client pour expédition/annulation/remboursement ; EasyAdmin ignore (sans erreur) les champs en trop (`allow_extra_fields`)
+- [ ] Audit étape 11, reporté : I1 version de la commande dans le formulaire de transition ; I2 `refund` devra appeler la passerelle (Stripe) ; I3 routes `/admin/_ea_ui_kit` hors dev ; I4 garder au moins un admin ; (I5 corrigé 2026-12-10) ; `confirm()` inline à passer en Stimulus avant une CSP stricte ; emails client pour expédition/annulation/remboursement ; EasyAdmin ignore (sans erreur) les champs en trop (`allow_extra_fields`)
 - [ ] Préprod : répéter les en-têtes de sécurité nginx dans les locations `/uploads/products/` (règle d'héritage `add_header`) ; après une édition de `docker/nginx/default.conf`, `docker compose up -d --force-recreate nginx` (le bind mount d'un fichier ne suit pas un remplacement d'inode)
-- [ ] Test d'unicité de l'email en base (contrainte BDD, pas seulement `UniqueEntity`) — lié à l'audit B4
-- [ ] Mettre à jour `docs/architecture/database-schema.md` (§4.3 `shipping_in_cents`, §4.4 `product_brand`) et ajouter le graphe du workflow — agent `redacteur-docs`
+- [x] Test d'unicité de l'email en base (contrainte BDD, casse comprise) (2026-12-10, `UserRegistrationDoublonTest`)
+- [x] Étape 12, audit complet (M1 stock admin, B1 limite d'inscription, B2 plafond de commande, B3 cookies de session) + corrections + tests — `auditeur-securite`, `dev-symfony`, `testeur`, `verificateur` OK (2026-12-10)
+- [ ] Audit étape 12, pour l'étape 13 : I1 compose de préprod (`APP_ENV=prod`, `/_profiler` en 404, pas de phpMyAdmin/Mailpit publiés) ; I2 épingler les images Docker ; I5 vérifier `cache:clear --env=prod --no-dev` et ne jamais charger `AppStory` en préprod ; décider `FAKE_PAYMENT_ENABLED` en préprod (utilisateur) ; I4 éventuel rate limiter `checkout`
+- [ ] Vérifier dans un vrai navigateur la garde d'en-têtes des LiveActions (désactivée par le bundle en environnement de test) et le cookie de session `SameSite=Lax; HttpOnly`
+- [x] Étape 12 : documentation (`overview.md`, `docker-setup.md`, `database-schema.md`, section « Documentation » du README) — agent `redacteur-docs` (2026-12-10)
+- [x] Écarts relevés par `redacteur-docs` : `CLAUDE.md` (six services, chemin WSL `/home/usawa/Mediator`, §1, §9) et `composer.json` `"php": ">=8.5"` — `verificateur` OK (2026-12-10)
+- [x] Mettre à jour `docs/architecture/database-schema.md` (§4.3 `shipping_in_cents`, §4.4 `product_brand`) et ajouter le graphe du workflow — agent `redacteur-docs` (2026-12-10)
 - [ ] Ajouter `.claude/settings.local.json` à `.gitignore` (à valider)
-- [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
+- [x] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs` (2026-12-10)
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
 ## Décisions
@@ -61,6 +69,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Commande et workflow (ADR 0003) : `state_machine` `order_process`, places `OrderStatus::*`, marking store `method`/`workflowMarking`, transitions `submit` (cart→pending_payment, garde « au moins une ligne »), `pay`, `ship`, `cancel` (depuis pending_payment), `refund` (depuis paid et shipped), aucune garde de sécurité ; pas de commande `cart` en base (Order construit en mémoire, `submit` avant `persist` dans la transaction de `OrderPlacer`, panier vidé après commit) ; empreinte du panier contre les changements de prix ; stock non réservé à `submit` ; `OrderItem::productBrand` `VARCHAR(80)` non nul (migration) ; forfait livraison 990 centimes TTC par commande, `Order::shippingInCents` figé à la création, total = lignes + frais, paramètre `app.shipping_flat_fee_in_cents` (même migration) ; pays de livraison BE, FR, LU, NL, ES ; pas d'expiration des `pending_payment` ; `refund` sans remise en stock automatique ; URLs par UUID + `OrderVoter` (propriétaire seul) ; au paiement (étape 10) stock décrémenté dans `completed.pay` pendant la transaction, rupture → `cancel` (« rien n'a été débité »), email après commit (orientation : Messenger `doctrine_transaction` + `DispatchAfterCurrentBusStamp`) (2026-12-08).
 - Ports de dev (2026-12-09) : tous publiés sur `127.0.0.1` ; phpMyAdmin sur **8081** (WampServer garde 8080 sur le poste, choix de l'utilisateur), défaut `${PMA_PORT:-8081}` dans `compose.yaml` ; écart assumé avec le cahier des charges (8080), qu'on ne modifie pas. Service `worker` (Messenger) ajouté.
 - Paiement (étape 10) : un produit désactivé après la commande n'est pas vendu au paiement (traité comme une rupture : `cancel`, « rien n'a été débité ») — choix de l'utilisateur, audit B4 (2026-12-09). En cas d'échec de paiement, retour à la page de paiement de la commande (pas au checkout, le panier étant vidé à l'étape 9) ; page factice activable par `FAKE_PAYMENT_ENABLED` et seulement si la passerelle active est la factice (audit H1).
+- Étape 12 (2026-12-10) : pas de PHPStan pour l'instant (choix de l'utilisateur) ; PHP-CS-Fixer non décidé. Ordre : audit complet → tests → documentation. Stock en édition admin par ajustement +/− atomique (`StockManager::adjust`, option a de l'audit M1) ; plafond de 100 000 € par commande, frais compris (`app.order_max_total_in_cents`) ; 5 inscriptions par heure et par IP (choix validés par l'utilisateur).
 - Options du modèle validées (ADR 0001, 2026-12-03) : Q1 enum `InstrumentFamily` (pas d'entité `Category`) ; Q2 adresse `ShippingAddress` embarquée dans `Order` ; Q3 URL `/produit/{uuid}/{slug}` (slug décoratif, 301) ; Q4 référence `CMD-AAAAMMJJ-XXXXXX` ; Q5 Vich `delete_on_update`/`delete_on_remove` à false ; Q6 prix TTC sans TVA ventilée ; Q7 compte obligatoire pour commander.
 
 ## Points ouverts

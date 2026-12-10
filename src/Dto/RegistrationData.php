@@ -32,5 +32,6 @@ final class RegistrationData
 
     #[Assert\NotBlank(message: 'Veuillez choisir un mot de passe.')]
     #[Assert\Length(min: 12, max: 4096, minMessage: 'Le mot de passe doit contenir au moins {{ limit }} caractères.')]
+    #[Assert\NotCompromisedPassword(message: 'Ce mot de passe a été compromis dans une fuite de données : choisissez-en un autre.', skipOnError: true)]
     public string $plainPassword = '';
 }

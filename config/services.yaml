@@ -9,6 +9,8 @@
 parameters:
     # Frais de livraison forfaitaires TTC par commande, en centimes (9,90 €).
     app.shipping_flat_fee_in_cents: 990
+    # Plafond du total d'une commande (lignes + frais de port), en centimes : 100 000 € (colonne INT UNSIGNED).
+    app.order_max_total_in_cents: 10000000
     # Expéditeur des emails transactionnels.
     app.mailer_from: 'boutique@mediator.test'
     # Active la page de paiement factice (variable FAKE_PAYMENT_ENABLED du .env : 0 hors bac à sable).

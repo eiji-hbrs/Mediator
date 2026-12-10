@@ -13,7 +13,7 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 
 **Langue** : tout en français — commentaires, messages de validation, commits, documentation, échanges. Des langues étrangères pourront être ajoutées dans un second temps au projet.
 
-**État actuel du dépôt :** voir « Point de reprise » et « À faire » dans `.claude/MEMORY.md`. Les §2.1, §3, §4 et §5 décrivent la stack et l'architecture **cibles** (le squelette Symfony et `compose.yaml` ne sont pas encore créés) : vérifier l'existence d'un fichier avant de s'y fier et créer les éléments manquants conformément à ce document.
+**État actuel du dépôt :** voir « Point de reprise » et « À faire » dans `.claude/MEMORY.md`. Les §2.1, §3, §4 et §5 décrivent la stack et l'architecture en place (étapes 1 à 12 réalisées) : vérifier l'existence d'un fichier avant de s'y fier et créer les éléments manquants conformément à ce document.
 
 ---
 
@@ -21,7 +21,7 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 En mode développement, **toutes les briques importantes tournent dans des conteneurs Docker isolés** orchestrés via `compose.yaml` (`docker compose`), avec une séparation stricte entre le serveur HTTP et le runtime PHP :
 
 ### 2.1 Services Docker (`compose.yaml`)
-Cinq services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). Détail : `compose.yaml` et `docs/devops/docker-setup.md` (à créer).
+Six services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit), `worker` (Messenger). Détail : `compose.yaml` et `docs/devops/docker-setup.md`.
 
 ### 2.2 Stack Applicative
 - **Langage :** PHP 8.5+ (`declare(strict_types=1);` obligatoire en haut de chaque fichier PHP).
@@ -36,8 +36,8 @@ Cinq services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin
 ## 3. Commandes Utiles (Référence Agent — Exécution via le conteneur `php`)
 Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exécutées **à l'intérieur du conteneur `php`** (`docker compose exec php ...`) :
 
-> **WSL / Windows (vérifié le 2026-12-01) :** le dépôt vit dans le système de fichiers Linux de WSL (`/home/webdev/TP-mediator`). Si Claude Code tourne côté Windows (chemin `\\wsl.localhost\Ubuntu-22.04\...`), lancer les commandes Docker via WSL : `wsl -d Ubuntu-22.04 --cd '~/TP-mediator' docker compose ...`.
-> - Ne pas écrire `--cd /home/webdev/TP-mediator` depuis Git Bash : le chemin est converti en chemin Windows (`WSL/ERROR_PATH_NOT_FOUND`).
+> **WSL / Windows (mis à jour le 2026-12-10) :** le dépôt vit dans le système de fichiers Linux de WSL (actuellement `/home/usawa/Mediator` ; ancien poste : `/home/webdev/TP-mediator`). Quand Claude Code tourne dans WSL, lancer `docker compose ...` directement depuis la racine du dépôt. S'il tourne côté Windows (chemin `\\wsl.localhost\<distribution>\...`), passer par WSL : `wsl -d <distribution> --cd '~/<dossier du dépôt>' docker compose ...`.
+> - Ne pas écrire un chemin absolu Linux après `--cd` depuis Git Bash : il est converti en chemin Windows (`WSL/ERROR_PATH_NOT_FOUND`) ; utiliser la forme `'~/...'` entre guillemets simples.
 > - Dans `bash -c '...'`, utiliser des guillemets simples pour que `$var` et `$(...)` ne soient pas interprétés côté Windows.
 
 - **Démarrer la stack Docker :** `docker compose up -d --build`
@@ -129,7 +129,7 @@ Mémoire partagée et versionnée (décisions, préférences, points ouverts) �
 
 ## 9. Documentation de référence
 
-À lire seulement quand la tâche le demande. **Ces fichiers ne sont pas encore rédigés** : les créer (agent `redacteur-docs` ; ADR de `decisions/` : agent `architecte`) au fur et à mesure que les éléments correspondants existent.
+À lire seulement quand la tâche le demande. Rédigés : `overview.md`, `database-schema.md`, `decisions/` (ADR 0001 à 0003), `docker-setup.md`. Restent à créer à l'étape 13 : `github-actions.md` et `vps-preprod.md` (agent `redacteur-docs` ; ADR de `decisions/` : agent `architecte`).
 - Architecture : `docs/architecture/overview.md`
 - Schéma BDD : `docs/architecture/database-schema.md`
 - Décisions : `docs/architecture/decisions/`

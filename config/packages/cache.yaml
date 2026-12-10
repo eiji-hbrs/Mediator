@@ -19,3 +19,6 @@ framework:
             # État du limiteur de tentatives de connexion (security.yaml, login_throttling).
             cache.login_throttling:
                 adapter: cache.app
+            # État du limiteur d'inscriptions (framework.yaml, rate_limiter.registration).
+            cache.registration_limiter:
+                adapter: cache.app

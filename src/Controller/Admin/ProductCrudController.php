@@ -7,7 +7,11 @@ namespace App\Controller\Admin;
 use App\Entity\Product;
 use App\Enum\InstrumentFamily;
 use App\Enum\InstrumentType;
+use App\Service\StockManager;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
+use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
@@ -25,6 +29,10 @@ use EasyCorp\Bundle\EasyAdminBundle\Filter\BooleanFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\ChoiceFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\TextFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
+use Symfony\Component\Form\Event\PostSubmitEvent;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Vich\UploaderBundle\Form\Type\VichImageType;
 
@@ -36,6 +44,10 @@ use Vich\UploaderBundle\Form\Type\VichImageType;
 #[IsGranted('ROLE_ADMIN')]
 final class ProductCrudController extends AbstractCrudController
 {
+    public function __construct(private readonly StockManager $stockManager)
+    {
+    }
+
     public static function getEntityFqcn(): string
     {
         return Product::class;
@@ -85,7 +97,19 @@ final class ProductCrudController extends AbstractCrudController
             ->setFormTypeOption('input', 'integer')
             ->setCurrency('EUR');
 
-        yield IntegerField::new('stock', 'Stock');
+        // Création : saisie directe. Édition : affichage seul (le formulaire ne réécrit jamais le stock,
+        // qui a pu changer depuis l'ouverture de la page) + ajustement relatif appliqué atomiquement.
+        $stock = IntegerField::new('stock', 'Stock');
+        if (Crud::PAGE_EDIT === $pageName) {
+            $stock->setFormTypeOption('disabled', true)
+                ->setHelp('Lecture seule : utilisez l\'ajustement ci-dessous (le stock peut évoluer pendant que vous éditez).');
+        }
+        yield $stock;
+
+        yield IntegerField::new('stockAdjustment', 'Ajustement de stock (+/−)')
+            ->setFormTypeOptions(['mapped' => false, 'required' => false])
+            ->setHelp(\sprintf('Quantité à ajouter (positive) ou retirer (négative) ; 0 ou vide = aucun changement. Résultat entre 0 et %d.', StockManager::MAX_STOCK))
+            ->onlyWhenUpdating();
         yield BooleanField::new('isActive', 'Actif');
 
         // Affichage : le nom de fichier seul est stocké en base, servi depuis public/uploads/products/.
@@ -117,6 +141,27 @@ final class ProductCrudController extends AbstractCrudController
 
         yield DateTimeField::new('updatedAt', 'Modifié le')
             ->onlyOnDetail();
+    }
+
+    public function createEditFormBuilder(EntityDto $entityDto, KeyValueStore $formOptions, AdminContext $context): FormBuilderInterface
+    {
+        $builder = parent::createEditFormBuilder($entityDto, $formOptions, $context);
+
+        // Après la validation (priorité basse) : on n'ajuste le stock que si le reste du formulaire est valide.
+        $builder->addEventListener(FormEvents::POST_SUBMIT, function (PostSubmitEvent $event): void {
+            $form = $event->getForm();
+            $product = $event->getData();
+            if (!$form->isValid() || !$product instanceof Product || !$form->has('stockAdjustment')) {
+                return;
+            }
+
+            $delta = (int) $form->get('stockAdjustment')->getData();
+            if (!$this->stockManager->adjust($product->getId(), $delta)) {
+                $form->get('stockAdjustment')->addError(new FormError('Ajustement refusé : le stock doit rester compris entre 0 et '.StockManager::MAX_STOCK.'. Le stock n\'a pas été modifié.'));
+            }
+        }, -100);
+
+        return $builder;
     }
 
     /**

@@ -38,7 +38,7 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 
 En `WSL` sous Windows 11, utilisation d'images Docker
 
-5 services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). 
+6 services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit), `worker` (Messenger). 
 - **Langage :** PHP 8.5+ (`declare(strict_types=1);` obligatoire en haut de chaque fichier PHP).
 - **ORM :** Doctrine ORM 3.x (Migrations obligatoires, aucun `doctrine:schema:update --force`).
 - **Front-end :** Twig + **AssetMapper** (zéro Node.js / Webpack) + **Symfony UX** (`ux-twig-component`, `ux-live-component`, `ux-turbo`).
@@ -46,4 +46,13 @@ En `WSL` sous Windows 11, utilisation d'images Docker
 - **Back-office :** `EasyAdminBundle` 5.
 
 **Environnements** : dev (Docker local) → préproduction (GitHub CI) | La production se fera dans un second temps.
+
+## Documentation
+
+- [Vue d'ensemble de l'architecture](docs/architecture/overview.md) : modules, parcours d'une commande, sécurité.
+- [Schéma de la base de données](docs/architecture/database-schema.md) : entités, migrations, workflow `order_process`.
+- [Décisions d'architecture (ADR)](docs/architecture/decisions/) : [0001](docs/architecture/decisions/0001-modele-de-donnees.md), [0002](docs/architecture/decisions/0002-marque-et-sous-type.md), [0003](docs/architecture/decisions/0003-commande-et-workflow-order-process.md).
+- [Stack Docker de développement](docs/devops/docker-setup.md) : services, ports, premier lancement, commandes utiles.
+
+Les documents de déploiement (CI GitHub Actions, préproduction sur VPS) seront ajoutés dans `docs/devops/`.
 

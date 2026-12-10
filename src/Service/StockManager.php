@@ -8,6 +8,7 @@ use App\Entity\Order;
 use App\Exception\InsufficientStockException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * Décrémente le stock d'une commande payée (ADR 0001 D5, ADR 0003 D7).
@@ -20,8 +21,41 @@ use Symfony\Bridge\Doctrine\Types\UuidType;
  */
 final class StockManager
 {
+    /** Plafond du stock d'un produit (identique à la contrainte de l'entité Product). */
+    public const MAX_STOCK = 100_000;
+
     public function __construct(private readonly EntityManagerInterface $entityManager)
     {
+    }
+
+    /**
+     * Ajuste le stock d'un produit de +/- $delta par un UPDATE atomique conditionnel (jamais de lecture-puis-écriture :
+     * une vente concurrente n'est pas écrasée). Le résultat reste dans [0, MAX_STOCK].
+     * Les bornes sont écrites sans soustraction sur la colonne UNSIGNED pour éviter tout dépassement côté SQL.
+     *
+     * @return bool false si l'ajustement est refusé (stock négatif ou plafond dépassé, produit inconnu) : rien n'est modifié
+     */
+    public function adjust(Uuid $id, int $delta): bool
+    {
+        if (0 === $delta) {
+            return true;
+        }
+
+        $amount = abs($delta);
+        if ($delta < 0) {
+            $dql = 'UPDATE App\Entity\Product p SET p.stock = p.stock - :amount WHERE p.id = :id AND p.stock >= :amount';
+            $parameters = ['amount' => $amount];
+        } else {
+            $dql = 'UPDATE App\Entity\Product p SET p.stock = p.stock + :amount WHERE p.id = :id AND p.stock <= :room';
+            $parameters = ['amount' => $amount, 'room' => self::MAX_STOCK - $amount];
+        }
+
+        $query = $this->entityManager->createQuery($dql)->setParameter('id', $id, UuidType::NAME);
+        foreach ($parameters as $name => $value) {
+            $query->setParameter($name, $value);
+        }
+
+        return 1 === $query->execute();
     }
 
     /** @throws InsufficientStockException si un article n'est plus disponible en quantité suffisante */
