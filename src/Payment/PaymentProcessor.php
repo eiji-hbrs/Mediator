@@ -8,6 +8,8 @@ use App\Entity\Order;
 use App\Exception\InsufficientStockException;
 use App\Message\CancelOrder;
 use App\Message\PayOrder;
+use Doctrine\DBAL\Exception\DeadlockException;
+use Doctrine\DBAL\Exception\LockWaitTimeoutException;
 use Doctrine\ORM\OptimisticLockException;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
@@ -54,7 +56,7 @@ final class PaymentProcessor
         try {
             $this->messageBus->dispatch(new CancelOrder($orderId));
         } catch (\Throwable $e) {
-            return $this->recoverFromConflict($e);
+            return $this->recoverFromConflict($e, PaymentFeedback::AbandonTemporaryFailure);
         }
 
         return PaymentFeedback::Abandoned;
@@ -104,8 +106,8 @@ final class PaymentProcessor
         return PaymentFeedback::OutOfStock;
     }
 
-    /** Verrou optimiste ou transition devenue impossible (double clic) : rien n'est fait, pas d'erreur 500. */
-    private function recoverFromConflict(\Throwable $e): PaymentFeedback
+    /** Verrou optimiste, transition devenue impossible (double clic) ou interblocage : pas d'erreur 500. */
+    private function recoverFromConflict(\Throwable $e, PaymentFeedback $onLockFailure = PaymentFeedback::TemporaryFailure): PaymentFeedback
     {
         foreach ($this->causes($e) as $cause) {
             if ($cause instanceof OptimisticLockException || $cause instanceof NotEnabledTransitionException) {
@@ -113,6 +115,14 @@ final class PaymentProcessor
                 $this->managerRegistry->resetManager();
 
                 return PaymentFeedback::AlreadyProcessed;
+            }
+
+            if ($cause instanceof DeadlockException || $cause instanceof LockWaitTimeoutException) {
+                // Transaction annulée par la base : rien n'a été débité, le client peut réessayer.
+                $this->logger->warning('Paiement interrompu par un verrou de base de données.', ['exception' => $cause]);
+                $this->managerRegistry->resetManager();
+
+                return $onLockFailure;
             }
         }
 

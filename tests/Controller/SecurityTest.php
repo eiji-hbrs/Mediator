@@ -28,6 +28,7 @@ final class SecurityTest extends WebTestCase
     {
         $client = self::createClient();
         self::getContainer()->get('cache.login_throttling')->clear();
+        self::getContainer()->get('cache.registration_limiter')->clear();
 
         return $client;
     }

@@ -7,7 +7,11 @@ namespace App\Controller\Admin;
 use App\Entity\Product;
 use App\Enum\InstrumentFamily;
 use App\Enum\InstrumentType;
+use App\Service\StockManager;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
+use EasyCorp\Bundle\EasyAdminBundle\Config\KeyValueStore;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\EntityDto;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
@@ -25,6 +29,14 @@ use EasyCorp\Bundle\EasyAdminBundle\Filter\BooleanFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\ChoiceFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\TextFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Form\Extension\Core\Type\HiddenType;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Form\Event\PostSubmitEvent;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Vich\UploaderBundle\Form\Type\VichImageType;
 
@@ -36,6 +48,17 @@ use Vich\UploaderBundle\Form\Type\VichImageType;
 #[IsGranted('ROLE_ADMIN')]
 final class ProductCrudController extends AbstractCrudController
 {
+    private const CHAMP_JETON = 'stockAdjustmentToken';
+    private const ATTRIBUT_AJUSTEMENT = '_stock_adjustment';
+    private const CLE_SESSION_JETONS = 'admin_stock_adjustment_tokens';
+    private const MAX_JETONS = 20;
+
+    public function __construct(
+        private readonly StockManager $stockManager,
+        private readonly RequestStack $requestStack,
+    ) {
+    }
+
     public static function getEntityFqcn(): string
     {
         return Product::class;
@@ -85,7 +108,19 @@ final class ProductCrudController extends AbstractCrudController
             ->setFormTypeOption('input', 'integer')
             ->setCurrency('EUR');
 
-        yield IntegerField::new('stock', 'Stock');
+        // Création : saisie directe. Édition : affichage seul (le formulaire ne réécrit jamais le stock,
+        // qui a pu changer depuis l'ouverture de la page) + ajustement relatif appliqué atomiquement.
+        $stock = IntegerField::new('stock', 'Stock');
+        if (Crud::PAGE_EDIT === $pageName) {
+            $stock->setFormTypeOption('disabled', true)
+                ->setHelp('Lecture seule : utilisez l\'ajustement ci-dessous (le stock peut évoluer pendant que vous éditez).');
+        }
+        yield $stock;
+
+        yield IntegerField::new('stockAdjustment', 'Ajustement de stock (+/−)')
+            ->setFormTypeOptions(['mapped' => false, 'required' => false])
+            ->setHelp(\sprintf('Quantité à ajouter (positive) ou retirer (négative) ; 0 ou vide = aucun changement. Résultat entre 0 et %d.', StockManager::MAX_STOCK))
+            ->onlyWhenUpdating();
         yield BooleanField::new('isActive', 'Actif');
 
         // Affichage : le nom de fichier seul est stocké en base, servi depuis public/uploads/products/.
@@ -117,6 +152,130 @@ final class ProductCrudController extends AbstractCrudController
 
         yield DateTimeField::new('updatedAt', 'Modifié le')
             ->onlyOnDetail();
+    }
+
+    public function createEditFormBuilder(EntityDto $entityDto, KeyValueStore $formOptions, AdminContext $context): FormBuilderInterface
+    {
+        $builder = parent::createEditFormBuilder($entityDto, $formOptions, $context);
+        $request = $context->getRequest();
+
+        // Jeton à usage unique contre la double soumission : émis à l'affichage (GET), mémorisé en session,
+        // consommé une seule fois à l'enregistrement. Au renvoi d'un formulaire invalide, la valeur soumise est conservée.
+        $builder->add(self::CHAMP_JETON, HiddenType::class, [
+            'mapped' => false,
+            'required' => false,
+            'data' => $request->isMethod('GET') ? $this->emettreJeton($request, $entityDto->getInstance()) : null,
+        ]);
+
+        // Après la validation (priorité basse) : on contrôle les bornes sur le stock lu, puis on met l'ajustement de côté.
+        // Il n'est appliqué qu'en updateEntity(), dans la même transaction que l'enregistrement du produit.
+        $builder->addEventListener(FormEvents::POST_SUBMIT, function (PostSubmitEvent $event) use ($request): void {
+            $form = $event->getForm();
+            $product = $event->getData();
+            if (!$form->isValid() || !$product instanceof Product || !$form->has('stockAdjustment')) {
+                return;
+            }
+
+            $delta = (int) $form->get('stockAdjustment')->getData();
+            if (0 === $delta) {
+                return;
+            }
+
+            // Contrôle sur la valeur lue (réponse 422 propre) ; l'UPDATE conditionnel reste le garde-fou en base
+            // si une vente concurrente change le stock entre la lecture et l'écriture.
+            $resultat = $product->getStock() + $delta;
+            if ($resultat < 0 || $resultat > StockManager::MAX_STOCK) {
+                $form->get('stockAdjustment')->addError(new FormError('Ajustement refusé : le stock doit rester compris entre 0 et '.StockManager::MAX_STOCK.'. Le stock n\'a pas été modifié.'));
+
+                return;
+            }
+
+            $request->attributes->set(self::ATTRIBUT_AJUSTEMENT, [$delta, (string) $form->get(self::CHAMP_JETON)->getData()]);
+        }, -100);
+
+        return $builder;
+    }
+
+    /**
+     * Enregistre le produit et applique l'ajustement de stock dans une seule transaction : si l'enregistrement échoue,
+     * le stock n'a pas bougé. Jeton absent, inconnu ou déjà consommé : l'ajustement est ignoré (avertissement) et le reste
+     * de l'édition est enregistré (option la plus simple : on ne perd pas les autres modifications, et le stock ne peut
+     * jamais être appliqué deux fois). Ajustement refusé en base : rien n'est enregistré (erreur).
+     *
+     * @param Product $entityInstance
+     */
+    public function updateEntity(EntityManagerInterface $entityManager, object $entityInstance): void
+    {
+        $request = $this->requestStack->getCurrentRequest();
+        $ajustement = $request?->attributes->get(self::ATTRIBUT_AJUSTEMENT);
+        if (null === $request || !\is_array($ajustement)) {
+            parent::updateEntity($entityManager, $entityInstance);
+
+            return;
+        }
+
+        [$delta, $jeton] = $ajustement;
+        if (!$this->consommerJeton($request, $jeton, $entityInstance)) {
+            $this->addFlash('warning', 'Ajustement de stock ignoré : ce formulaire a déjà été envoyé (ou a expiré). Le stock n\'a pas été modifié ; les autres modifications ont été enregistrées.');
+            parent::updateEntity($entityManager, $entityInstance);
+
+            return;
+        }
+
+        try {
+            $applique = $entityManager->wrapInTransaction(function () use ($entityManager, $entityInstance, $delta): bool {
+                if (!$this->stockManager->adjust($entityInstance->getId(), $delta)) {
+                    // wrapInTransaction() fait lui-même un flush() avant le commit : on recharge le produit depuis la base
+                    // pour abandonner les autres modifications du formulaire (« rien n'est enregistré »).
+                    $entityManager->refresh($entityInstance);
+
+                    return false;
+                }
+                $entityManager->persist($entityInstance);
+                $entityManager->flush();
+
+                return true;
+            });
+        } catch (\Throwable $e) {
+            // Tout a été annulé (stock compris) : le jeton redevient utilisable pour réessayer.
+            $this->memoriserJeton($request, $jeton, $entityInstance);
+
+            throw $e;
+        }
+
+        if (!$applique) {
+            $this->addFlash('danger', 'Ajustement refusé : le stock a changé entre-temps et le résultat sortirait des bornes. Rien n\'a été enregistré ; rechargez la page et recommencez.');
+        }
+    }
+
+    private function emettreJeton(Request $request, object $product): string
+    {
+        $jeton = bin2hex(random_bytes(16));
+        $this->memoriserJeton($request, $jeton, $product);
+
+        return $jeton;
+    }
+
+    private function memoriserJeton(Request $request, string $jeton, object $product): void
+    {
+        $session = $request->getSession();
+        $jetons = $session->get(self::CLE_SESSION_JETONS, []);
+        $jetons[$jeton] = $product instanceof Product ? $product->getId()->toRfc4122() : '';
+        $session->set(self::CLE_SESSION_JETONS, \array_slice($jetons, -self::MAX_JETONS, null, true));
+    }
+
+    /** Retire le jeton de la session (usage unique) ; vrai s'il existait pour ce produit. */
+    private function consommerJeton(Request $request, string $jeton, Product $product): bool
+    {
+        $session = $request->getSession();
+        $jetons = $session->get(self::CLE_SESSION_JETONS, []);
+        if ('' === $jeton || ($jetons[$jeton] ?? null) !== $product->getId()->toRfc4122()) {
+            return false;
+        }
+        unset($jetons[$jeton]);
+        $session->set(self::CLE_SESSION_JETONS, $jetons);
+
+        return true;
     }
 
     /**

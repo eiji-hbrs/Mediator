@@ -25,6 +25,15 @@ use Vich\UploaderBundle\Mapping\Attribute as Vich;
 #[Vich\Uploadable]
 class Product
 {
+    /**
+     * Prix maximal d'un produit (99 990 €), en centimes. Lié à `app.order_max_total_in_cents` (config/services.yaml) :
+     * un exemplaire + le forfait de livraison doit toujours tenir sous le plafond d'une commande.
+     */
+    public const MAX_PRICE_IN_CENTS = 9_999_000;
+
+    /** Stock maximal d'un produit (référence unique, reprise par StockManager). */
+    public const MAX_STOCK = 100_000;
+
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME, unique: true)]
     private Uuid $id;
@@ -58,13 +67,13 @@ class Product
     /** Prix TTC en centimes. */
     #[ORM\Column(options: ['unsigned' => true])]
     #[Assert\Positive]
-    #[Assert\LessThanOrEqual(value: 100_000_000, message: 'Le prix ne peut pas dépasser 1 000 000 €.')]
+    #[Assert\LessThanOrEqual(value: self::MAX_PRICE_IN_CENTS, message: 'Le prix ne peut pas dépasser 99 990 €.')]
     private int $priceInCents = 0;
 
     /** Modifié côté vente uniquement par le gestionnaire de stock. */
     #[ORM\Column(options: ['unsigned' => true, 'default' => 0])]
     #[Assert\PositiveOrZero]
-    #[Assert\LessThanOrEqual(value: 100_000, message: 'Le stock ne peut pas dépasser 100 000 unités.')]
+    #[Assert\LessThanOrEqual(value: self::MAX_STOCK, message: 'Le stock ne peut pas dépasser 100 000 unités.')]
     private int $stock = 0;
 
     #[ORM\Column(length: 255, nullable: true)]
