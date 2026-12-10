@@ -1,4 +1,9 @@
 {% set count = this.count %}
-<span {{ attributes }}>
-    <a class="cart-link" href="{{ path('app_cart') }}">Panier <span class="cart-count" aria-label="{{ count }} article{{ count > 1 ? 's' : '' }}">{{ count }}</span></a>
+{% set actif = app.current_route == 'app_cart' %}
+{# live-refresh : remet le compteur à jour quand la page revient de l'historique (Précédent/Suivant). #}
+<span {{ attributes.defaults(stimulus_controller('live-refresh')) }}>
+    <a class="cart-link relative inline-flex items-center justify-center w-10 h-10 rounded-full border transition-colors duration-state-change {{ actif ? 'bg-light-primary-container text-light-on-primary-container border-light-primary' : 'bg-light-surface-container-low text-light-on-surface border-light-outline-variant hover:bg-light-primary-container hover:text-light-on-primary-container' }}" href="{{ path('app_cart') }}" aria-label="Panier, {{ count }} article{{ count > 1 ? 's' : '' }}"{% if actif %} aria-current="page"{% endif %}>
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_bag</span>
+        <span class="cart-count absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-light-primary text-light-on-primary font-label text-[11px] leading-5 text-center" aria-hidden="true">{{ count }}</span>
+    </a>
 </span>

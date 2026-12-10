@@ -1,48 +1,147 @@
 {% extends 'base.html.twig' %}
+{% from '_partials/_macros.html.twig' import icon %}
 
-{% block title %}{{ product.name }}{% endblock %}
+{% block title %}{{ product.name }} — {{ product.brand }}{% endblock %}
 
-{% block body %}
-    <nav class="breadcrumb" aria-label="Fil d'Ariane">
-        <a href="{{ path('app_catalog') }}">Catalogue</a> &rsaquo;
-        <a href="{{ path('app_catalog', {famille: product.instrumentFamily.value}) }}">{{ product.instrumentFamily.label }}</a>
-        {% if product.instrumentFamily.hasSubtypes %}
-            &rsaquo; <span>{{ product.instrumentType.label }}</span>
-        {% endif %}
-    </nav>
+{# Fiche produit : les blocs optionnels (galerie, résumé, origine, points forts, caractéristiques, référence) sont masqués quand ils sont vides. #}
+{% block conteneur %}
+    {% set groupe = product.instrumentFamily.group %}
+    {% set images = product.galleryFilenames %}
+    {% set alts = product.galleryAlts %}
+    {% set carte = 'bg-light-surface border border-light-outline-variant rounded-xl p-6' %}
 
-    <article class="product">
-        <div class="product-media">
-            {% if product.imageFilename %}
-                <img src="{{ product.imageFilename|imagine_filter('product_detail') }}" alt="{{ product.name }}" width="800" height="800">
-            {% else %}
-                <div class="placeholder placeholder-large" role="img" aria-label="Aucune image pour {{ product.name }}"><span aria-hidden="true">♪</span></div>
-            {% endif %}
+    <div class="bg-light-surface-container-low border-b border-light-outline-variant">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 py-4">
+            <nav class="breadcrumb" aria-label="Fil d'Ariane">
+                <ol class="flex flex-wrap items-center gap-2 font-body text-body-md text-light-on-surface-variant">
+                    <li><a href="{{ path('app_home') }}" class="hover:text-light-primary">Accueil</a></li>
+                    <li aria-hidden="true">{{ icon('chevron_right', 'text-title-md') }}</li>
+                    <li><a href="{{ path('app_catalog') }}" class="hover:text-light-primary">Instruments</a></li>
+                    <li aria-hidden="true">{{ icon('chevron_right', 'text-title-md') }}</li>
+                    <li><a href="{{ path('app_catalog') }}#{{ groupe.value }}" class="hover:text-light-primary">{{ groupe.label }}</a></li>
+                    <li aria-hidden="true">{{ icon('chevron_right', 'text-title-md') }}</li>
+                    <li>{{ product.instrumentType.label }}</li>
+                    <li aria-hidden="true">{{ icon('chevron_right', 'text-title-md') }}</li>
+                    <li class="text-light-on-surface font-medium" aria-current="page">{{ product.name }}</li>
+                </ol>
+            </nav>
         </div>
+    </div>
 
-        <div class="product-info">
-            <p class="card-family">{{ product.instrumentType.label }}</p>
-            <h1>{{ product.name }}</h1>
-            <p class="product-price">{{ product.priceInCents|price }}</p>
+    <article class="product max-w-7xl mx-auto px-4 sm:px-8 py-12 flex flex-col gap-12">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+            {# Galerie : image principale puis vignettes (si plusieurs images) ; contrôleur Stimulus `gallery`. #}
+            <div class="lg:col-span-7 flex flex-col gap-4" data-controller="gallery">
+                <div class="bg-light-surface border border-light-outline-variant rounded-xl p-4 sm:p-8 flex items-center justify-center">
+                    {% if images is not empty %}
+                        <img data-gallery-target="main" src="{{ images[0]|imagine_filter('product_detail') }}" alt="{{ alts[images[0]] ?? product.name }}" width="800" height="800" class="w-full h-96 object-contain">
+                    {% else %}
+                        <div class="w-full h-96 flex items-center justify-center bg-light-surface-container text-light-on-surface-variant text-8xl rounded-lg" role="img" aria-label="Aucune image pour {{ product.name }}"><span aria-hidden="true">♪</span></div>
+                    {% endif %}
+                </div>
 
-            <dl class="product-details">
-                <dt>Type</dt>
-                <dd>{{ product.instrumentType.label }}</dd>
-                <dt>Marque</dt>
-                <dd>{{ product.brand }}</dd>
-            </dl>
+                {% if images|length > 1 %}
+                    <div class="grid grid-cols-3 sm:grid-cols-4 gap-4" role="group" aria-label="Vues de l'instrument" data-action="keydown->gallery#keydown">
+                        {% for image in images %}
+                            {% set vue = alts[image] ?? (loop.first ? product.name : product.name ~ ' — vue ' ~ loop.index) %}
+                            <button type="button" data-gallery-target="thumb" data-action="gallery#show"
+                                    data-gallery-src-param="{{ image|imagine_filter('product_detail') }}" data-gallery-alt-param="{{ vue }}"
+                                    aria-pressed="{{ loop.first ? 'true' : 'false' }}" aria-label="Afficher la vue {{ loop.index }}"
+                                    class="bg-light-surface border border-light-outline-variant hover:border-light-primary aria-pressed:border-2 aria-pressed:border-light-primary rounded-lg p-2 transition-colors duration-state-change">
+                                <img src="{{ image|imagine_filter('product_thumb') }}" alt="" width="300" height="300" loading="lazy" class="w-full h-24 object-cover rounded-sm">
+                            </button>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
 
-            {% if product.stock > 0 %}
-                <p><span class="badge badge-in">En stock ({{ product.stock }} disponible{{ product.stock > 1 ? 's' : '' }})</span></p>
-            {% else %}
-                <p><span class="badge badge-out">Rupture de stock</span></p>
-            {% endif %}
+            <div class="lg:col-span-5 flex flex-col gap-6">
+                <div class="flex flex-col gap-2">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <span class="font-label text-label-md text-light-primary uppercase tracking-wider">{{ product.brand }} · {{ product.instrumentType.label }}</span>
+                        {% if product.reference %}
+                            <span class="product-reference font-mono text-mono-sm text-light-on-surface-variant">Réf. {{ product.reference }}</span>
+                        {% endif %}
+                    </div>
+                    <h1 class="font-headline text-display-md text-light-on-surface text-balance">{{ product.name }}</h1>
+                    {% if product.origin %}
+                        <p class="product-origin font-body text-body-md text-light-on-surface-variant">Origine : {{ product.origin }}</p>
+                    {% endif %}
+                </div>
 
-            <div class="product-description">{{ product.description|nl2br }}</div>
+                <div class="flex items-baseline gap-3 pb-4 border-b border-light-outline-variant">
+                    <span class="product-price font-title text-headline-md text-light-primary tabular-nums">{{ product.priceInCents|price }}</span>
+                    <span class="font-body text-body-md text-light-on-surface-variant">TTC</span>
+                </div>
 
-            <div class="product-actions" id="add-to-cart">
-                <twig:AddToCartButton productId="{{ product.id.toRfc4122 }}" />
+                {% if product.stock > 0 %}
+                    <p><span class="badge-in inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-md">{{ icon('check_circle', 'text-title-md') }}<span>En stock ({{ product.stock }} disponible{{ product.stock > 1 ? 's' : '' }})</span></span></p>
+                {% else %}
+                    <p><span class="badge-out inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-md"><span>Rupture de stock</span></span></p>
+                {% endif %}
+
+                {% if product.summary %}
+                    <p class="product-summary font-body text-body-lg text-light-on-surface text-pretty">{{ product.summary }}</p>
+                {% endif %}
+                <div class="product-description font-body text-body-md text-light-on-surface-variant text-pretty">{{ product.description|nl2br }}</div>
+
+                {% if product.highlights is not empty %}
+                    <dl class="product-highlights bg-light-surface-container-low border border-light-outline-variant rounded-lg p-5 grid grid-cols-2 gap-4">
+                        {% for point in product.highlights %}
+                            <div class="flex flex-col gap-0.5">
+                                <dt class="font-label text-label-sm text-light-on-surface-variant uppercase">{{ point.label }}</dt>
+                                <dd class="font-title text-title-md text-light-on-surface">{{ point.value }}</dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                {% endif %}
+
+                <div class="product-actions" id="add-to-cart">
+                    <twig:AddToCartButton productId="{{ product.id.toRfc4122 }}" />
+                </div>
             </div>
         </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+                {% if product.specifications is not empty %}
+                    <section class="product-specifications lg:col-span-7 flex flex-col gap-4" aria-labelledby="titre-caracteristiques">
+                        <h2 id="titre-caracteristiques" class="font-headline text-headline-lg text-light-on-surface">Caractéristiques</h2>
+                        <div class="bg-light-surface border border-light-outline-variant rounded-xl overflow-hidden">
+                            <dl class="divide-y divide-light-outline-variant">
+                                {% for ligne in product.specifications %}
+                                    <div class="px-6 py-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                        <dt class="font-label text-label-md text-light-on-surface-variant">{{ ligne.label }}</dt>
+                                        <dd class="sm:col-span-2 font-body text-body-md text-light-on-surface">{{ ligne.value }}</dd>
+                                    </div>
+                                {% endfor %}
+                            </dl>
+                        </div>
+                    </section>
+                {% endif %}
+
+                {# Encart factuel : forfait de livraison (globale), pays livrés (ceux du checkout) et paiement de démonstration. #}
+                <aside class="product-delivery {{ product.specifications is not empty ? 'lg:col-span-5' : 'lg:col-span-12' }} {{ carte }} flex flex-col gap-4" aria-labelledby="titre-livraison">
+                    <h2 id="titre-livraison" class="font-headline text-headline-md text-light-on-surface">Livraison et paiement</h2>
+                    <ul class="flex flex-col gap-3 font-body text-body-md text-light-on-surface-variant">
+                        <li class="flex items-start gap-3">{{ icon('local_shipping', 'text-title-lg text-light-primary') }}<span>Forfait de livraison : {{ shipping_flat_fee_in_cents|price }} TTC par commande.</span></li>
+                        <li class="flex items-start gap-3">{{ icon('public', 'text-title-lg text-light-primary') }}<span>Pays livrés : {% for code in ['BE', 'FR', 'LU', 'NL', 'ES'] %}{{ code|country_name }}{{ loop.last ? '.' : ', ' }}{% endfor %}</span></li>
+                        <li class="flex items-start gap-3">{{ icon('credit_card', 'text-title-lg text-light-primary') }}<span>Paiement de démonstration : {{ demo_notice }}. Aucun débit réel n'est effectué.</span></li>
+                    </ul>
+                </aside>
+            </div>
+
+        {% if related is not empty %}
+            <section class="flex flex-col gap-8" aria-labelledby="titre-similaires">
+                <div class="flex items-end justify-between gap-4 border-b border-light-outline-variant pb-4">
+                    <h2 id="titre-similaires" class="font-headline text-headline-lg text-light-on-surface">Instruments similaires</h2>
+                    <a href="{{ path('app_catalog') }}#{{ groupe.value }}" class="font-label text-label-lg text-light-primary hover:underline">Voir toute la famille</a>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+                    {% for voisin in related %}
+                        {{ include('catalog/_card.html.twig', {product: voisin}) }}
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
     </article>
 {% endblock %}

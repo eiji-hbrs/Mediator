@@ -1,8 +1,16 @@
 {% extends 'base.html.twig' %}
+{% from '_partials/_macros.html.twig' import page_header, icon %}
 
 {% block title %}Panier{% endblock %}
 
-{% block body %}
-    <h1>Votre panier</h1>
-    <twig:CartLive />
+{% block conteneur %}
+    {{ page_header('Votre sélection', 'Votre panier') }}
+
+    <section class="max-w-7xl mx-auto px-4 sm:px-8 py-12 flex flex-col gap-8">
+        <a href="{{ path('app_catalog') }}" class="inline-flex items-center gap-2 font-label text-label-lg text-light-primary hover:underline self-start">
+            {{ icon('arrow_back', 'text-[18px]') }}
+            <span>Continuer mes découvertes</span>
+        </a>
+        <twig:CartLive />
+    </section>
 {% endblock %}

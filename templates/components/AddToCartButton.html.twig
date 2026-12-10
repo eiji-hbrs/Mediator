@@ -1,13 +1,17 @@
-<div {{ attributes.defaults({class: 'add-to-cart'}) }}>
+<div {{ attributes.defaults({class: 'add-to-cart flex flex-col gap-2'}) }}>
     {% if this.product is null or this.maxQuantity < 1 %}
-        <p class="muted">Ce produit n'est actuellement pas disponible à l'achat.</p>
+        <p class="muted font-body text-body-md text-light-on-surface-variant">Ce produit n'est actuellement pas disponible à l'achat.</p>
     {% else %}
-        <div class="add-to-cart-form">
-            <label for="qty-{{ this.productId }}">Quantité</label>
+        <div class="add-to-cart-form flex flex-wrap items-center gap-3">
+            <label for="qty-{{ this.productId }}" class="font-label text-label-md text-light-on-surface">Quantité</label>
             <input id="qty-{{ this.productId }}" type="number" inputmode="numeric" min="1" max="{{ this.maxQuantity }}"
-                   data-model="quantity">
-            <button type="button" class="btn" data-action="live#action" data-live-action-param="add">Ajouter au panier</button>
+                   data-model="quantity"
+                   class="w-20 px-2 py-2.5 text-center rounded-sm bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            <button type="button" class="btn inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-light-primary text-light-on-primary hover:bg-light-secondary transition-colors duration-state-change font-label text-label-lg" data-action="live#action" data-live-action-param="add">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shopping_bag</span>
+                Ajouter au panier
+            </button>
         </div>
     {% endif %}
-    <p class="add-to-cart-message {{ success ? 'is-success' : 'is-error' }}" role="status" aria-live="polite">{{ message }}</p>
+    <p class="add-to-cart-message min-h-[1.5em] font-body text-body-md {{ success ? 'is-success text-light-tertiary' : 'is-error text-light-error' }}" role="status" aria-live="polite">{{ message }}</p>
 </div>

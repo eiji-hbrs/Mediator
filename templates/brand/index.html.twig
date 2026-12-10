@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Maisons{% endblock %}
+
+{# Maisons dérivées des produits actifs : aucune description de marque (ADR 0004 D9). Ancres #<slug-marque>. #}
+{% block conteneur %}
+    <section class="bg-light-surface-container-low border-b border-light-outline-variant">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 py-12 flex flex-col gap-3">
+            <span class="font-label text-label-md text-light-primary uppercase tracking-widest">Toutes les familles</span>
+            <h1 class="font-headline text-display-lg text-light-on-surface">Toutes nos maisons</h1>
+            <p class="font-body text-body-lg text-light-on-surface-variant max-w-prose">
+                Les marques dont des instruments figurent au catalogue, classées par famille.
+            </p>
+        </div>
+    </section>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 py-16 flex flex-col gap-14">
+        {% set aucune = true %}
+        {% for groupe in groups %}
+            {% set maisons = houses[groupe.value] %}
+            {% if maisons is not empty %}
+                {% set aucune = false %}
+                <section class="flex flex-col gap-6" aria-labelledby="titre-{{ groupe.value }}">
+                    <h2 id="titre-{{ groupe.value }}" class="font-headline text-headline-lg text-light-primary border-b border-light-outline-variant pb-3">{{ groupe.label }}</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {% for maison in maisons %}
+                            <article {% if maison.anchorId %}id="{{ maison.anchorId }}" {% endif %}class="bg-light-surface border border-light-outline-variant rounded-md p-6 flex flex-col gap-3 scroll-mt-24 lg:scroll-mt-44 target:border-light-primary target:bg-light-primary-container">
+                                <h3 class="font-title text-title-lg text-light-on-surface">{{ maison.name }}</h3>
+                                <p class="font-label text-label-md text-light-primary">
+                                    {% for type in maison.types %}{{ type.label }}{{ loop.last ? '' : ' · ' }}{% endfor %}
+                                </p>
+                                <ul class="flex flex-col gap-1">
+                                    {% for product in maison.products %}
+                                        <li><a href="{{ path('app_product_show', {id: product.id.toRfc4122, slug: product.slug}) }}" class="font-body text-body-md text-light-on-surface hover:text-light-primary hover:underline">{{ product.name }}</a></li>
+                                    {% endfor %}
+                                </ul>
+                            </article>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+        {% endfor %}
+        {% if aucune %}
+            <p class="empty text-center font-body text-body-lg text-light-on-surface-variant">Aucune maison pour le moment.</p>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -37,12 +37,15 @@ enum InstrumentFamily: string
         return count(InstrumentType::forFamily($this)) > 1;
     }
 
-    /** Regroupement de navigation (sans hiérarchie en base). */
-    public function group(): string
+    /** Groupe d'affichage du catalogue (sans hiérarchie en base). */
+    public function group(): InstrumentGroup
     {
         return match ($this) {
-            self::GuitareClassique, self::GuitareElectrique, self::Basse => 'guitare',
-            default => $this->value,
+            self::Lyre => InstrumentGroup::Lyre,
+            self::Ukulele => InstrumentGroup::Ukulele,
+            self::Luth => InstrumentGroup::Luth,
+            self::GuitareClassique, self::GuitareElectrique, self::Basse => InstrumentGroup::Guitare,
+            self::Harpe => InstrumentGroup::Harpe,
         };
     }
 }

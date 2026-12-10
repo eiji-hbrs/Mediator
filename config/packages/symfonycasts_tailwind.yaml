@@ -1,0 +1,6 @@
+symfonycasts_tailwind:
+    input_css:
+        - '%kernel.project_dir%/assets/styles/app.css'
+    config_file: 'tailwind.config.js'
+    # Binaire autonome Tailwind v3 (dernière 3.4.x au 2026-12-10), téléchargé dans var/tailwind/.
+    binary_version: 'v3.4.19'

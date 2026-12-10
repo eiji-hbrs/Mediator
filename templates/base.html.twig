@@ -3,57 +3,44 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>{% block title %}{{ site_name }}{% endblock %} — {{ site_name }}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>♪</text></svg>">
+        <title>{% block title %}Instruments à cordes pincées{% endblock %} | {{ site_name }}</title>
+        <link rel="icon" href="{{ asset('images/logo-mediator.png') }}" type="image/png">
         {% block stylesheets %}{% endblock %}
 
         {% block javascripts %}
             {% block importmap %}{{ importmap('app') }}{% endblock %}
         {% endblock %}
     </head>
-    <body>
-        <a class="skip-link" href="#contenu">Aller au contenu</a>
+    <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col">
+        <a class="skip-link sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-sm focus:bg-light-surface focus:px-4 focus:py-2 focus:text-light-primary" href="#contenu">Aller au contenu</a>
 
-        <header class="site-header">
-            <div class="container header-inner">
-                <a class="brand" href="{{ path('app_catalog') }}">{{ site_name }}</a>
-                <nav class="main-nav" aria-label="Familles d'instruments">
-                    <ul>
-                        <li><a href="{{ path('app_catalog') }}"{% if app.current_route == 'app_catalog' and app.request.query.get('famille') is empty %} aria-current="page"{% endif %}>Tous</a></li>
-                        {% for famille in instrument_families() %}
-                            <li><a href="{{ path('app_catalog', {famille: famille.value}) }}"{% if app.request.query.get('famille') == famille.value %} aria-current="page"{% endif %}>{{ famille.label }}</a></li>
+        {{ include('_partials/header.html.twig') }}
+
+        <main id="contenu" class="flex-1">
+            {# Messages flash : dans un conteneur propre, pour ne pas dépendre de la mise en page des pages. #}
+            {# `app.flashes` vide la session à chaque lecture : on ne le lit qu'une fois. #}
+            {% set messages_flash = app.flashes %}
+            {% if messages_flash|length > 0 %}
+                <div class="max-w-7xl mx-auto px-4 sm:px-8 pt-4 flex flex-col gap-2">
+                    {% for type, messages in messages_flash %}
+                        {% for message in messages %}
+                            <div class="flash flash-{{ type }} rounded-md border px-4 py-3 font-body text-body-md {{ type == 'error' or type == 'danger' ? 'border-light-error bg-light-error-container text-light-on-error-container' : (type == 'success' ? 'border-light-primary bg-light-primary-container text-light-on-primary-container' : 'border-light-outline-variant bg-light-surface-container text-light-on-surface') }}" role="{{ type == 'error' or type == 'danger' ? 'alert' : 'status' }}">{{ message }}</div>
                         {% endfor %}
-                    </ul>
-                </nav>
-                <nav class="account-nav" aria-label="Compte">
-                    {% if is_granted('IS_AUTHENTICATED') %}
-                        <a href="{{ path('app_account') }}">Bonjour {{ app.user.firstName }}</a>
-                        <a href="{{ logout_path() }}">Déconnexion</a>
-                    {% else %}
-                        <a href="{{ path('app_login') }}">Connexion</a>
-                        <a href="{{ path('app_register') }}">Inscription</a>
-                    {% endif %}
-                </nav>
-                <div class="cart-nav"><twig:CartCounter /></div>
-                {% block header_actions %}{% endblock %}
-            </div>
-        </header>
+                    {% endfor %}
+                </div>
+            {% endif %}
 
-        <main id="contenu" class="container">
-            {% for type, messages in app.flashes %}
-                {% for message in messages %}
-                    <div class="flash flash-{{ type }}" role="{{ type == 'error' or type == 'danger' ? 'alert' : 'status' }}">{{ message }}</div>
-                {% endfor %}
-            {% endfor %}
-
-            {% block body %}{% endblock %}
+            {#
+             Les pages actuelles (panier, commande, compte…) restent dans un conteneur via ce bloc ;
+             les pages refaites au design (lot 5) peuvent le surcharger pour gérer leurs propres sections pleine largeur.
+            #}
+            {% block conteneur %}
+                <div class="max-w-7xl mx-auto px-4 sm:px-8 pt-8 pb-16">
+                    {% block body %}{% endblock %}
+                </div>
+            {% endblock %}
         </main>
 
-        <footer class="site-footer">
-            <div class="container">
-                <p>{{ site_name }} — lyres, ukulélés, luths, guitares et harpes.</p>
-                <p class="muted">Boutique de démonstration : aucun paiement réel n'est effectué.</p>
-            </div>
-        </footer>
+        {{ include('_partials/footer.html.twig') }}
     </body>
 </html>

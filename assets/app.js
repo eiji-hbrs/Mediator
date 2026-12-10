@@ -1,9 +1,8 @@
 /*
- * Welcome to your app's main JavaScript file!
- *
- * This file will be included onto the page via the importmap() Twig function,
- * which should already be in your base.html.twig.
+ * Point d'entrée JavaScript, chargé par importmap('app') dans base.html.twig.
+ * Le CSS Tailwind est compilé par `php bin/console tailwind:build` : AssetMapper
+ * sert alors le CSS compilé à la place de assets/styles/app.css.
  */
+import './stimulus_bootstrap.js';
+import './styles/fonts.css';
 import './styles/app.css';
-
-console.log('This log comes from assets/app.js - welcome to AssetMapper! 🎉');

@@ -54,6 +54,23 @@ services:
         condition: service_started
     restart: unless-stopped
 
+  # Compilation de Tailwind CSS en continu (var/tailwind/app.built.css), sans Node.js.
+  # Même image que php. Le binaire est installé par docker/tailwind/install.sh, qui vérifie sa SHA-256 épinglée
+  # (docker/tailwind/*.sha256) avant toute exécution ; rapide et sans réseau s'il est déjà présent et conforme.
+  # La version doit rester alignée sur binary_version de config/packages/symfonycasts_tailwind.yaml.
+  # tty: true obligatoire : le mode --watch de la CLI Tailwind v3 s'arrête quand l'entrée standard se ferme.
+  tailwind:
+    image: tp-mediator-php:dev
+    command: sh -c 'docker/tailwind/install.sh v3.4.19 . && exec php bin/console tailwind:build --watch'
+    tty: true
+    volumes:
+      - ./:/var/www/html
+    environment: *php-env
+    depends_on:
+      php:
+        condition: service_started
+    restart: unless-stopped
+
   database:
     image: mariadb:11.4.14
     environment:

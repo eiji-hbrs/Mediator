@@ -1,14 +1,25 @@
 {% extends 'base.html.twig' %}
+{% from '_partials/_macros.html.twig' import page_header, icon %}
 
 {% block title %}Mon compte{% endblock %}
 
-{% block body %}
-    <h1>Mon compte</h1>
-    <dl>
-        <dt>Nom</dt>
-        <dd>{{ app.user.firstName }} {{ app.user.lastName }}</dd>
-        <dt>Email</dt>
-        <dd>{{ app.user.email }}</dd>
-    </dl>
-    <p><a href="{{ path('app_orders') }}">Mes commandes</a></p>
+{% block conteneur %}
+    {{ page_header('Espace client', 'Mon compte') }}
+
+    <section class="max-w-7xl mx-auto px-4 sm:px-8 py-12 grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+        <div class="bg-light-surface border border-light-outline-variant rounded-xl p-6 sm:p-8 flex flex-col gap-4">
+            <h2 class="font-title text-headline-md text-light-on-surface">Mes informations</h2>
+            <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 font-body text-body-md">
+                <dt class="font-label text-label-md text-light-on-surface-variant">Nom</dt>
+                <dd class="text-light-on-surface">{{ app.user.firstName }} {{ app.user.lastName }}</dd>
+                <dt class="font-label text-label-md text-light-on-surface-variant">Email</dt>
+                <dd class="text-light-on-surface break-all">{{ app.user.email }}</dd>
+            </dl>
+        </div>
+        <div class="bg-light-surface border border-light-outline-variant rounded-xl p-6 sm:p-8 flex flex-col gap-4">
+            <h2 class="font-title text-headline-md text-light-on-surface">Mes commandes</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant">Suivez l'état de vos commandes et reprenez un paiement en attente.</p>
+            <p><a href="{{ path('app_orders') }}" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-light-primary text-light-on-primary hover:bg-light-secondary transition-colors duration-state-change font-label text-label-lg">{{ icon('receipt_long', 'text-[18px]') }}Mes commandes</a></p>
+        </div>
+    </section>
 {% endblock %}

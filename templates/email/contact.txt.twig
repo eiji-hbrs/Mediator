@@ -1,0 +1,9 @@
+Nouveau message de contact
+
+Objet : {{ message.subject.label }}
+De : {{ nom }} <{{ message.email }}>
+{% if message.phone %}Téléphone : {{ message.phone }}
+{% endif %}
+{{ message.message }}
+
+Répondre à cet email écrit directement au visiteur (Reply-To).

@@ -15,6 +15,8 @@ parameters:
     app.order_max_total_in_cents: 10000000
     # Expéditeur des emails transactionnels.
     app.mailer_from: 'boutique@mediator.test'
+    # Destinataire des messages du formulaire de contact (variable CONTACT_RECIPIENT).
+    app.contact_recipient: '%env(CONTACT_RECIPIENT)%'
     # Active la page de paiement factice (variable FAKE_PAYMENT_ENABLED du .env : 0 hors bac à sable).
     app.fake_payment_enabled: '%env(bool:FAKE_PAYMENT_ENABLED)%'
 

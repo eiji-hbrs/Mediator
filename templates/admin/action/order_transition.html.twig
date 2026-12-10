@@ -7,7 +7,7 @@
 } %}
 <form method="post" class="d-inline"
       action="{{ path('admin_order_apply_transition', {id: order_id, transition: transition}) }}"
-      {% if confirmations[transition] is defined %}onsubmit="return confirm({{ confirmations[transition]|json_encode|e('html_attr') }});"{% endif %}>
+      {% if confirmations[transition] is defined %}data-controller="confirm" data-confirm-message-value="{{ confirmations[transition] }}" data-action="submit->confirm#ask"{% endif %}>
     <input type="hidden" name="_token" value="{{ csrf_token(admin_transition_token_id(transition, order_id)) }}">
     <button type="submit" class="{{ action.cssClass }}">
         {% if action.icon %}<i class="{{ action.icon }}"></i> {% endif %}<span class="action-label">{{ action.label|trans }}</span>

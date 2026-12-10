@@ -7,6 +7,8 @@ namespace App\Controller\Admin;
 use App\Entity\Product;
 use App\Enum\InstrumentFamily;
 use App\Enum\InstrumentType;
+use App\Form\Admin\LabelValueType;
+use App\Form\Admin\ProductImageType;
 use App\Service\StockManager;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
@@ -17,8 +19,10 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\CollectionField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\Field;
+use EasyCorp\Bundle\EasyAdminBundle\Field\FormField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ImageField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
@@ -71,7 +75,7 @@ final class ProductCrudController extends AbstractCrudController
             ->setEntityLabelInPlural('Produits')
             ->setPageTitle(Crud::PAGE_INDEX, 'Produits')
             ->setDefaultSort(['createdAt' => 'DESC'])
-            ->setSearchFields(['name', 'brand']);
+            ->setSearchFields(['reference', 'name', 'brand']);
     }
 
     public function configureActions(Actions $actions): Actions
@@ -92,11 +96,18 @@ final class ProductCrudController extends AbstractCrudController
 
     public function configureFields(string $pageName): iterable
     {
+        yield FormField::addTab('Général');
+
         yield IdField::new('id', 'Identifiant')
             ->hideOnForm();
 
-        yield TextField::new('name', 'Nom');
-        yield TextField::new('brand', 'Marque');
+        // Obligatoire et unique (ex. MED-LYR-007) ; mise en majuscules par l'entité.
+        yield TextField::new('reference', 'Référence')
+            ->setHelp('Lettres, chiffres et tirets, 3 à 32 caractères (ex. MED-LYR-007).')
+            // Champ vide → '' (et non null) : NotBlank répond au lieu d'une erreur 500 sur le setter typé string.
+            ->setFormTypeOption('empty_data', '');
+        yield TextField::new('name', 'Nom')->setFormTypeOption('empty_data', '');
+        yield TextField::new('brand', 'Marque')->setFormTypeOption('empty_data', '');
 
         yield ChoiceField::new('instrumentType', 'Type d\'instrument')
             // La famille est dérivée du type par l'entité : elle n'est jamais saisie.
@@ -107,6 +118,77 @@ final class ProductCrudController extends AbstractCrudController
             // Le formulaire renvoie un int (et non un float) au setter ; un dépassement de PHP_INT_MAX devient une erreur de formulaire.
             ->setFormTypeOption('input', 'integer')
             ->setCurrency('EUR');
+
+        yield BooleanField::new('isActive', 'Actif');
+
+        yield TextField::new('slug', 'Slug')
+            ->onlyOnDetail();
+
+        yield DateTimeField::new('createdAt', 'Créé le')
+            ->hideOnForm();
+
+        yield DateTimeField::new('updatedAt', 'Modifié le')
+            ->onlyOnDetail();
+
+        yield FormField::addTab('Fiche');
+
+        yield TextField::new('origin', 'Origine')
+            ->setHelp('Facultatif, 120 caractères max.')
+            ->hideOnIndex();
+
+        yield TextareaField::new('summary', 'Accroche')
+            ->setHelp('200 caractères max. Affichée sur la carte du catalogue.')
+            ->hideOnIndex();
+
+        yield TextareaField::new('description', 'Description')
+            ->hideOnIndex();
+
+        yield CollectionField::new('highlights', 'Points forts')
+            ->setEntryType(LabelValueType::class)
+            ->setFormTypeOption('entry_options', ['label_max_length' => 40, 'value_max_length' => 120])
+            ->allowAdd()
+            ->allowDelete()
+            ->setHelp(\sprintf('%d points forts au plus. Une ligne vide est ignorée.', Product::MAX_HIGHLIGHTS))
+            ->hideOnIndex();
+
+        yield CollectionField::new('specifications', 'Caractéristiques')
+            ->setEntryType(LabelValueType::class)
+            ->setFormTypeOption('entry_options', ['label_max_length' => 60, 'value_max_length' => 255])
+            ->allowAdd()
+            ->allowDelete()
+            ->setHelp(\sprintf('%d caractéristiques au plus. Une ligne vide est ignorée.', Product::MAX_SPECIFICATIONS))
+            ->hideOnIndex();
+
+        yield FormField::addTab('Galerie');
+
+        // Affichage : le nom de fichier seul est stocké en base, servi depuis public/uploads/products/.
+        yield ImageField::new('imageFilename', 'Miniature')
+            ->setBasePath('uploads/products')
+            ->hideOnForm();
+
+        // Upload : géré par VichUploader (mapping « products », namer Base64Namer).
+        // Le nom fourni par l'utilisateur n'est jamais conservé ; contraintes dans l'entité (type, 2 Mo).
+        // Champ générique (pas ImageField) : EasyAdmin n'injecte pas ses propres options d'upload.
+        yield Field::new('imageFile', 'Image principale')
+            ->setFormType(VichImageType::class)
+            ->setFormTypeOptions([
+                'required' => false,
+                'allow_delete' => false,
+                'download_uri' => false,
+                'attr' => ['accept' => 'image/png, image/jpeg, image/webp'],
+            ])
+            ->setHelp('JPEG, PNG ou WebP, 2 Mo et 4000 × 4000 px maximum.')
+            ->onlyOnForms();
+
+        // Galerie : ajout et suppression passent par addImage()/removeImage() (by_reference false).
+        yield CollectionField::new('images', 'Galerie')
+            ->setEntryType(ProductImageType::class)
+            ->setFormTypeOption('by_reference', false)
+            ->allowAdd()
+            ->allowDelete()
+            ->setHelp(\sprintf('%d images de galerie au plus, en plus de l\'image principale. Chaque image : JPEG, PNG ou WebP, 2 Mo.', Product::MAX_GALLERY_IMAGES));
+
+        yield FormField::addTab('Stock');
 
         // Création : saisie directe. Édition : affichage seul (le formulaire ne réécrit jamais le stock,
         // qui a pu changer depuis l'ouverture de la page) + ajustement relatif appliqué atomiquement.
@@ -121,37 +203,6 @@ final class ProductCrudController extends AbstractCrudController
             ->setFormTypeOptions(['mapped' => false, 'required' => false])
             ->setHelp(\sprintf('Quantité à ajouter (positive) ou retirer (négative) ; 0 ou vide = aucun changement. Résultat entre 0 et %d.', StockManager::MAX_STOCK))
             ->onlyWhenUpdating();
-        yield BooleanField::new('isActive', 'Actif');
-
-        // Affichage : le nom de fichier seul est stocké en base, servi depuis public/uploads/products/.
-        yield ImageField::new('imageFilename', 'Miniature')
-            ->setBasePath('uploads/products')
-            ->hideOnForm();
-
-        // Upload : géré par VichUploader (mapping « products », namer UniqidNamer).
-        // Le nom fourni par l'utilisateur n'est jamais conservé ; contraintes dans l'entité (type, 2 Mo).
-        // Champ générique (pas ImageField) : EasyAdmin n'injecte pas ses propres options d'upload.
-        yield Field::new('imageFile', 'Image')
-            ->setFormType(VichImageType::class)
-            ->setFormTypeOptions([
-                'required' => false,
-                'allow_delete' => false,
-                'download_uri' => false,
-            ])
-            ->setHelp('JPEG, PNG ou WebP, 2 Mo et 4000 × 4000 px maximum.')
-            ->onlyOnForms();
-
-        yield TextareaField::new('description', 'Description')
-            ->hideOnIndex();
-
-        yield TextField::new('slug', 'Slug')
-            ->onlyOnDetail();
-
-        yield DateTimeField::new('createdAt', 'Créé le')
-            ->hideOnForm();
-
-        yield DateTimeField::new('updatedAt', 'Modifié le')
-            ->onlyOnDetail();
     }
 
     public function createEditFormBuilder(EntityDto $entityDto, KeyValueStore $formOptions, AdminContext $context): FormBuilderInterface
@@ -222,22 +273,28 @@ final class ProductCrudController extends AbstractCrudController
             return;
         }
 
+        // Transaction manuelle (et non wrapInTransaction) : ce dernier fait un flush() implicite avant le commit, qui
+        // écrirait les images de galerie modifiées (cascade persist) et les fichiers (Vich) même si l'ajustement est refusé.
+        $connexion = $entityManager->getConnection();
+        $connexion->beginTransaction();
         try {
-            $applique = $entityManager->wrapInTransaction(function () use ($entityManager, $entityInstance, $delta): bool {
-                if (!$this->stockManager->adjust($entityInstance->getId(), $delta)) {
-                    // wrapInTransaction() fait lui-même un flush() avant le commit : on recharge le produit depuis la base
-                    // pour abandonner les autres modifications du formulaire (« rien n'est enregistré »).
-                    $entityManager->refresh($entityInstance);
-
-                    return false;
-                }
+            if (!$this->stockManager->adjust($entityInstance->getId(), $delta)) {
+                // Aucun flush : ni produit, ni images, ni fichier écrits. On annule puis on détache tout l'état en mémoire
+                // du formulaire (images modifiées ou nouvelles, fichiers temporaires non déplacés).
+                $connexion->rollBack();
+                $entityManager->clear();
+                $applique = false;
+            } else {
                 $entityManager->persist($entityInstance);
                 $entityManager->flush();
-
-                return true;
-            });
+                $connexion->commit();
+                $applique = true;
+            }
         } catch (\Throwable $e) {
-            // Tout a été annulé (stock compris) : le jeton redevient utilisable pour réessayer.
+            // Tout est annulé (stock compris) : le jeton redevient utilisable pour réessayer.
+            if ($connexion->isTransactionActive()) {
+                $connexion->rollBack();
+            }
             $this->memoriserJeton($request, $jeton, $entityInstance);
 
             throw $e;

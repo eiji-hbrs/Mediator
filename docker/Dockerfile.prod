@@ -26,7 +26,7 @@ COPY docker/php/php-fpm.prod.conf /usr/local/etc/php-fpm.d/zz-prod.conf
 FROM base AS build
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends git unzip \
+    && apt-get install -y --no-install-recommends git unzip curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2.11.3 /usr/bin/composer /usr/local/bin/composer
@@ -50,6 +50,12 @@ RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-scr
 RUN sed -i '/^APP_SECRET=/d;/^DATABASE_URL=/d;s/^FAKE_PAYMENT_ENABLED=.*/FAKE_PAYMENT_ENABLED=0/' .env \
     && rm -f bin/phpunit
 
+# Binaire Tailwind CSS (autonome, sans Node.js) : téléchargé puis vérifié contre l'empreinte SHA-256 épinglée
+# dans le dépôt (docker/tailwind/), AVANT toute exécution. Même version que binary_version
+# (config/packages/symfonycasts_tailwind.yaml). Il est supprimé de l'image plus bas.
+ARG TAILWIND_VERSION=v3.4.19
+RUN docker/tailwind/install.sh "$TAILWIND_VERSION" .
+
 # Les valeurs ci-dessous servent UNIQUEMENT à la construction (le conteneur compilé lit l'environnement au
 # démarrage) ; elles ne sont pas conservées dans l'image (RUN, pas ENV).
 RUN set -eux; \
@@ -58,8 +64,11 @@ RUN set -eux; \
         MAILER_DSN='null://null' FAKE_PAYMENT_ENABLED=0; \
     php bin/console importmap:install --no-interaction; \
     php bin/console assets:install public --no-interaction; \
+    php bin/console tailwind:build --minify; \
     php bin/console asset-map:compile --no-interaction; \
     php bin/console cache:warmup; \
+    # Binaire et CSS intermédiaire inutiles à l'exécution (le CSS compilé est dans public/assets/).
+    rm -rf var/tailwind; \
     mkdir -p public/uploads/products public/media; \
     # Racine de l'application : propriété de root, non inscriptible par www-data (un RCE ne peut pas modifier le code).
     # Seuls var/ (cache, journaux, sessions) et les dossiers d'uploads / miniatures appartiennent à www-data.

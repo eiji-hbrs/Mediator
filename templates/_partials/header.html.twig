@@ -1,0 +1,110 @@
+{# En-tête : navigation principale, menus Instruments et Maisons, compte, panier. Entrée active déduite de la route. #}
+{% from '_partials/_macros.html.twig' import icon %}
+{% set route = app.current_route|default('') %}
+{% set groupes = instrument_groups() %}
+{% set marques = catalog_brands() %}
+{% set nav_on = 'px-3 py-2 rounded-sm font-label text-label-lg text-light-primary bg-light-primary-container transition-colors duration-state-change' %}
+{% set nav_off = 'px-3 py-2 rounded-sm font-label text-label-lg text-light-on-surface hover:text-light-primary transition-colors duration-state-change' %}
+{% set drop_on = 'inline-flex items-center gap-1 px-3 py-2 rounded-sm font-label text-label-lg text-light-primary bg-light-primary-container transition-colors duration-state-change' %}
+{% set drop_off = 'inline-flex items-center gap-1 px-3 py-2 rounded-sm font-label text-label-lg text-light-on-surface hover:text-light-primary transition-colors duration-state-change' %}
+{% set pill_off = 'inline-flex items-center justify-center px-4 py-2 rounded-full bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-primary-container hover:text-light-on-primary-container transition-colors duration-state-change font-label text-label-lg' %}
+{% set pill_on = 'inline-flex items-center justify-center px-4 py-2 rounded-full bg-light-primary-container text-light-on-primary-container border border-light-primary font-label text-label-lg' %}
+{% set pill_cta = 'inline-flex items-center justify-center px-4 py-2 rounded-full bg-light-primary text-light-on-primary hover:bg-light-secondary transition-colors duration-state-change font-label text-label-lg' %}
+{% set mobile_link = 'block px-4 py-3 font-label text-label-lg text-light-on-surface hover:bg-light-primary-container' %}
+{% set instruments_actif = route in ['app_catalog', 'app_product_show'] %}
+
+<header class="site-header sticky top-0 z-40 bg-light-surface border-b border-light-outline-variant">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-20 lg:h-40 flex items-center justify-between gap-4 lg:gap-8">
+        <a href="{{ path('app_home') }}" class="flex items-center shrink-0" aria-label="{{ site_name }} — accueil">
+            <img src="{{ asset('images/logo-mediator.png') }}" alt="" width="160" height="160" class="w-16 h-16 lg:w-40 lg:h-40 object-contain shrink-0">
+        </a>
+
+        {# Navigation de bureau #}
+        <nav aria-label="Navigation principale" class="hidden lg:flex items-center gap-6">
+            <a href="{{ path('app_home') }}" class="{{ route == 'app_home' ? nav_on : nav_off }}"{% if route == 'app_home' %} aria-current="page"{% endif %}>Accueil</a>
+            <div class="relative" data-controller="dropdown" data-action="click@window->dropdown#clickOutside keydown.esc->dropdown#escape focusin@window->dropdown#focusOutside">
+                <button type="button" data-dropdown-target="trigger" data-action="dropdown#toggle" aria-expanded="false" aria-controls="menu-instruments" class="{{ instruments_actif ? drop_on : drop_off }}">
+                    <span>Instruments</span>
+                    {{ icon('expand_more', 'text-[18px]') }}
+                </button>
+                <ul id="menu-instruments" data-dropdown-target="menu" hidden class="absolute left-0 top-full mt-2 w-72 rounded-md bg-light-surface-container-lowest border border-light-outline-variant py-2 shadow-sm z-50">
+                    {% for groupe in groupes %}
+                        <li><a href="{{ path('app_catalog') }}#{{ groupe.value }}" class="flex flex-col px-4 py-2.5 hover:bg-light-primary-container"><span class="font-title text-title-md text-light-on-surface">{{ groupe.label }}</span><span class="font-body text-label-md text-light-on-surface-variant">{{ groupe.tagline }}</span></a></li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="relative" data-controller="dropdown" data-action="click@window->dropdown#clickOutside keydown.esc->dropdown#escape focusin@window->dropdown#focusOutside">
+                <button type="button" data-dropdown-target="trigger" data-action="dropdown#toggle" aria-expanded="false" aria-controls="menu-maisons" class="{{ route == 'app_brands' ? drop_on : drop_off }}">
+                    <span>Maisons</span>
+                    {{ icon('expand_more', 'text-[18px]') }}
+                </button>
+                <div id="menu-maisons" data-dropdown-target="menu" hidden class="absolute left-0 top-full mt-2 w-[540px] rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-5 shadow-sm z-50 grid grid-cols-3 gap-4">
+                    {% for groupe in groupes|filter(g => marques[g.value] is not empty) %}
+                        <div class="flex flex-col gap-1">
+                            <span class="font-label text-label-md text-light-primary mb-1">{{ groupe.label }}</span>
+                            {% for marque in marques[groupe.value] %}
+                                <a href="{{ path('app_brands') }}#{{ marque.slug }}" class="font-body text-body-md text-light-on-surface hover:text-light-primary py-0.5">{{ marque.name }}</a>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="col-span-3 font-body text-body-md text-light-on-surface-variant">Aucune maison pour le moment.</p>
+                    {% endfor %}
+                </div>
+            </div>
+            <a href="{{ path('app_contact') }}" class="{{ route == 'app_contact' ? nav_on : nav_off }}"{% if route == 'app_contact' %} aria-current="page"{% endif %}>Contact</a>
+        </nav>
+
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            {# Compte (bureau) #}
+            <nav class="account-nav hidden lg:flex items-center gap-3" aria-label="Compte">
+                {% if is_granted('IS_AUTHENTICATED') %}
+                    <a href="{{ path('app_account') }}" class="{{ route == 'app_account' ? pill_on : pill_off }}"{% if route == 'app_account' %} aria-current="page"{% endif %}>Bonjour {{ app.user.firstName }}</a>
+                    <a href="{{ path('app_orders') }}" class="{{ route in ['app_orders', 'app_order_show'] ? nav_on : nav_off }}"{% if route in ['app_orders', 'app_order_show'] %} aria-current="page"{% endif %}>Mes commandes</a>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('admin') }}" class="{{ nav_off }}">Administration</a>
+                    {% endif %}
+                    <a href="{{ logout_path() }}" class="{{ pill_off }}">Déconnexion</a>
+                {% else %}
+                    <a href="{{ path('app_login') }}" class="{{ route == 'app_login' ? pill_on : pill_off }}"{% if route == 'app_login' %} aria-current="page"{% endif %}>Connexion</a>
+                    <a href="{{ path('app_register') }}" class="{{ pill_cta }}"{% if route == 'app_register' %} aria-current="page"{% endif %}>Inscription</a>
+                {% endif %}
+            </nav>
+
+            <div class="cart-nav"><twig:CartCounter /></div>
+
+            {# Menu mobile #}
+            <div class="lg:hidden relative" data-controller="dropdown" data-action="click@window->dropdown#clickOutside keydown.esc->dropdown#escape focusin@window->dropdown#focusOutside">
+                <button type="button" data-dropdown-target="trigger" data-action="dropdown#toggle" aria-expanded="false" aria-controls="menu-mobile" aria-label="Menu" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-primary-container">
+                    {{ icon('menu', 'text-[20px]') }}
+                </button>
+                <div id="menu-mobile" data-dropdown-target="menu" hidden class="absolute right-0 top-full mt-2 w-72 max-h-[80vh] overflow-y-auto rounded-md bg-light-surface-container-lowest border border-light-outline-variant py-2 shadow-sm z-50">
+                    <a href="{{ path('app_home') }}" class="{{ mobile_link }}"{% if route == 'app_home' %} aria-current="page"{% endif %}>Accueil</a>
+                    <p class="px-4 pt-2 pb-1 font-label text-label-md text-light-primary">Instruments</p>
+                    {% for groupe in groupes %}
+                        <a href="{{ path('app_catalog') }}#{{ groupe.value }}" class="{{ mobile_link }}">{{ groupe.label }}</a>
+                    {% endfor %}
+                    <p class="px-4 pt-3 pb-1 font-label text-label-md text-light-primary border-t border-light-outline-variant mt-2">Maisons</p>
+                    {% for groupe in groupes %}
+                        {% for marque in marques[groupe.value] %}
+                            <a href="{{ path('app_brands') }}#{{ marque.slug }}" class="{{ mobile_link }}">{{ marque.name }}</a>
+                        {% endfor %}
+                    {% endfor %}
+                    <a href="{{ path('app_contact') }}" class="{{ mobile_link }} border-t border-light-outline-variant mt-2"{% if route == 'app_contact' %} aria-current="page"{% endif %}>Contact</a>
+                    <p class="px-4 pt-3 pb-1 font-label text-label-md text-light-primary border-t border-light-outline-variant mt-2">Compte</p>
+                    {% if is_granted('IS_AUTHENTICATED') %}
+                        <a href="{{ path('app_account') }}" class="{{ mobile_link }}"{% if route == 'app_account' %} aria-current="page"{% endif %}>Mon compte ({{ app.user.firstName }})</a>
+                        <a href="{{ path('app_orders') }}" class="{{ mobile_link }}"{% if route in ['app_orders', 'app_order_show'] %} aria-current="page"{% endif %}>Mes commandes</a>
+                        {% if is_granted('ROLE_ADMIN') %}
+                            <a href="{{ path('admin') }}" class="{{ mobile_link }}">Administration</a>
+                        {% endif %}
+                        <a href="{{ logout_path() }}" class="{{ mobile_link }}">Déconnexion</a>
+                    {% else %}
+                        <a href="{{ path('app_login') }}" class="{{ mobile_link }}"{% if route == 'app_login' %} aria-current="page"{% endif %}>Connexion</a>
+                        <a href="{{ path('app_register') }}" class="{{ mobile_link }}"{% if route == 'app_register' %} aria-current="page"{% endif %}>Inscription</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</header>

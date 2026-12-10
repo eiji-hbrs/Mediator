@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
-use App\Dto\ProductPage;
 use App\Entity\Product;
 use App\Enum\InstrumentFamily;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -23,27 +22,83 @@ class ProductRepository extends ServiceEntityRepository
         parent::__construct($registry, Product::class);
     }
 
-    /** Produits actifs, nouveautés d'abord (l'UUIDv7 départage les égalités de date). */
-    public function findActivePage(?InstrumentFamily $famille, int $page, int $perPage): ProductPage
+    /** Garde-fou du catalogue sur une seule page (/instruments, /maisons) : au-delà, un avertissement est journalisé. */
+    public const CATALOG_MAX_RESULTS = 500;
+
+    /**
+     * Produits actifs du catalogue, par type puis nouveautés d'abord (garde-fou : CATALOG_MAX_RESULTS au plus).
+     *
+     * @return list<Product>
+     */
+    public function findActiveForCatalog(): array
     {
-        $total = (int) $this->createActiveQueryBuilder($famille)
-            ->select('COUNT(p.id)')
-            ->getQuery()
-            ->getSingleScalarResult();
-
-        $pages = max(1, (int) ceil($total / $perPage));
-        $page = min(max(1, $page), $pages);
-
-        /** @var list<Product> $items */
-        $items = $this->createActiveQueryBuilder($famille)
-            ->orderBy('p.createdAt', 'DESC')
+        /** @var list<Product> $produits */
+        $produits = $this->createActiveQueryBuilder(null)
+            ->orderBy('p.instrumentType', 'ASC')
+            ->addOrderBy('p.createdAt', 'DESC')
             ->addOrderBy('p.id', 'DESC')
-            ->setFirstResult(($page - 1) * $perPage)
-            ->setMaxResults($perPage)
+            ->setMaxResults(self::CATALOG_MAX_RESULTS)
             ->getQuery()
             ->getResult();
 
-        return new ProductPage($items, $page, $pages, $total);
+        return $produits;
+    }
+
+    /**
+     * Produits actifs voisins : même famille d'abord, puis même groupe d'affichage (le produit lui-même exclu).
+     *
+     * @return list<Product>
+     */
+    public function findRelatedActive(Product $product, int $limit = 4): array
+    {
+        $famille = $product->getInstrumentFamily();
+        if (null === $famille) {
+            return [];
+        }
+
+        /** @var list<Product> $produits */
+        $produits = $this->createActiveQueryBuilder(null)
+            ->addSelect('CASE WHEN p.instrumentFamily = :famille THEN 0 ELSE 1 END AS HIDDEN sameFamily')
+            ->andWhere('p.instrumentFamily IN (:familles)')
+            ->andWhere('p.id != :id')
+            ->setParameter('famille', $famille)
+            ->setParameter('familles', $famille->group()->families())
+            ->setParameter('id', $product->getId(), UuidType::NAME)
+            ->orderBy('sameFamily', 'ASC')
+            ->addOrderBy('p.createdAt', 'DESC')
+            ->addOrderBy('p.id', 'DESC')
+            ->setMaxResults(max(1, $limit))
+            ->getQuery()
+            ->getResult();
+
+        return $produits;
+    }
+
+    /**
+     * Couples (marque, famille) distincts des produits actifs, en une seule requête.
+     *
+     * @return list<array{brand: string, family: InstrumentFamily}>
+     */
+    public function findActiveBrandsByFamily(): array
+    {
+        /** @var list<array{brand: string, instrumentFamily: InstrumentFamily|string}> $lignes */
+        $lignes = $this->createQueryBuilder('p')
+            ->select('DISTINCT p.brand AS brand', 'p.instrumentFamily AS instrumentFamily')
+            ->where('p.isActive = true')
+            ->orderBy('p.brand', 'ASC')
+            ->addOrderBy('p.instrumentFamily', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return array_map(
+            static fn (array $ligne): array => [
+                'brand' => $ligne['brand'],
+                'family' => $ligne['instrumentFamily'] instanceof InstrumentFamily
+                    ? $ligne['instrumentFamily']
+                    : InstrumentFamily::from($ligne['instrumentFamily']),
+            ],
+            $lignes,
+        );
     }
 
     /** Produit actif par UUID (chaîne), ou null s'il est inconnu, invalide ou inactif. */

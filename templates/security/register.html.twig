@@ -1,19 +1,41 @@
 {% extends 'base.html.twig' %}
 
+{% form_theme form 'form/mediator_theme.html.twig' %}
+
 {% block title %}Inscription{% endblock %}
 
-{% block body %}
-    <h1>Créer un compte</h1>
+{% block conteneur %}
+    <section class="bg-light-surface-container-low">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 py-16">
+            <div class="max-w-lg mx-auto bg-light-surface border border-light-outline-variant rounded-xl p-8 sm:p-10 flex flex-col gap-8">
+                <div class="flex flex-col gap-2 text-center">
+                    <span class="font-label text-label-md text-light-primary uppercase tracking-widest">Espace client {{ site_name }}</span>
+                    <h1 class="font-headline text-display-md text-light-on-surface">Créer un compte</h1>
+                </div>
 
-    {{ form_start(form) }}
-        {{ form_errors(form) }}
-        {{ form_row(form.firstName) }}
-        {{ form_row(form.lastName) }}
-        {{ form_row(form.email) }}
-        {{ form_row(form.plainPassword.first) }}
-        {{ form_row(form.plainPassword.second) }}
-        <button type="submit">S'inscrire</button>
-    {{ form_end(form) }}
+                {{ form_start(form, {attr: {class: 'flex flex-col gap-5', novalidate: 'novalidate'}}) }}
+                    {% if form.vars.errors|length > 0 %}
+                        <div class="flash flash-error rounded-md border border-light-error bg-light-error-container text-light-on-error-container px-4 py-3 font-body text-body-md" role="alert">
+                            {% for erreur in form.vars.errors %}<p>{{ erreur.message }}</p>{% endfor %}
+                        </div>
+                    {% endif %}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        {{ form_row(form.firstName) }}
+                        {{ form_row(form.lastName) }}
+                    </div>
+                    {{ form_row(form.email) }}
+                    {{ form_errors(form.plainPassword) }}
+                    {{ form_row(form.plainPassword.first) }}
+                    {{ form_row(form.plainPassword.second) }}
+                    {{ form_rest(form) }}
+                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-secondary transition-colors duration-state-change font-label text-label-lg">S'inscrire</button>
+                {{ form_end(form) }}
 
-    <p>Déjà inscrit ? <a href="{{ path('app_login') }}">Se connecter</a></p>
+                <div class="pt-6 border-t border-light-outline-variant flex flex-col sm:flex-row items-center justify-between gap-3 text-center">
+                    <span class="font-body text-body-md text-light-on-surface-variant">Déjà inscrit ?</span>
+                    <a href="{{ path('app_login') }}" class="font-label text-label-lg text-light-primary hover:underline">Se connecter</a>
+                </div>
+            </div>
+        </div>
+    </section>
 {% endblock %}

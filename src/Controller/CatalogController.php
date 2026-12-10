@@ -4,32 +4,30 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Dto\CatalogQuery;
 use App\Entity\Product;
 use App\Repository\ProductRepository;
+use App\Service\CatalogOverview;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 
 final class CatalogController extends AbstractController
 {
-    private const PER_PAGE = 12;
-
-    public function __construct(private readonly ProductRepository $products)
-    {
+    public function __construct(
+        private readonly CatalogOverview $overview,
+        private readonly ProductRepository $products,
+    ) {
     }
 
-    #[Route('/', name: 'app_catalog', methods: ['GET'])]
-    public function index(#[MapQueryString] ?CatalogQuery $query = null): Response
+    /** Tous les produits actifs sur une page, en sections par groupe (filtre côté navigateur). */
+    #[Route('/instruments', name: 'app_catalog', methods: ['GET'])]
+    public function index(): Response
     {
-        $query ??= new CatalogQuery();
-
         return $this->render('catalog/index.html.twig', [
-            'page' => $this->products->findActivePage($query->famille, $query->page, self::PER_PAGE),
-            'famille' => $query->famille,
+            'groups' => $this->overview->groups(),
+            'sections' => $this->overview->productsByGroup(),
         ]);
     }
 
@@ -52,6 +50,9 @@ final class CatalogController extends AbstractController
             ], Response::HTTP_MOVED_PERMANENTLY);
         }
 
-        return $this->render('catalog/show.html.twig', ['product' => $product]);
+        return $this->render('catalog/show.html.twig', [
+            'product' => $product,
+            'related' => $this->products->findRelatedActive($product),
+        ]);
     }
 }

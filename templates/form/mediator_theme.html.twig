@@ -1,0 +1,105 @@
+{#
+ Thème de formulaire Mediator (Tailwind, ADR 0004 D15). Appliqué aux formulaires du site par
+ {% form_theme form 'form/mediator_theme.html.twig' %} ; EasyAdmin garde son propre thème.
+ Accessibilité : chaque champ reçoit aria-invalid et aria-describedby (aide et erreurs reliées par id).
+#}
+{% extends 'form_div_layout.html.twig' %}
+
+{# Attributs communs : classes Tailwind selon le type de champ, aria-invalid, aria-describedby. #}
+{% block widget_attributes %}
+    {%- set prefixes = block_prefixes|default([]) -%}
+    {%- set a_erreurs = errors|length > 0 -%}
+    {%- if 'checkbox' in prefixes or 'radio' in prefixes -%}
+        {%- set classes = 'mt-1 h-4 w-4 rounded-sm border-light-outline-variant text-light-primary focus:ring-light-primary' -%}
+    {%- elseif 'hidden' in prefixes -%}
+        {%- set classes = '' -%}
+    {%- else -%}
+        {%- set classes = 'w-full px-4 py-3 rounded-sm bg-light-surface-container-lowest border text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary font-body text-body-md ' ~ (a_erreurs ? 'border-light-error' : 'border-light-outline-variant') -%}
+    {%- endif -%}
+    {%- set ids = [] -%}
+    {%- if a_erreurs -%}{%- set ids = ids|merge([id ~ '_erreurs']) -%}{%- endif -%}
+    {%- if help is not empty -%}{%- set ids = ids|merge([id ~ '_help']) -%}{%- endif -%}
+    {%- if 'hidden' not in prefixes -%}
+        {%- set attr = attr|merge({
+            class: ((attr.class|default('')) ~ ' ' ~ classes)|trim,
+            'aria-invalid': a_erreurs ? 'true' : false,
+            'aria-describedby': ids is empty ? false : ids|join(' '),
+        }) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{% endblock %}
+
+{% block form_label_class -%}font-label text-label-md text-light-on-surface{%- endblock %}
+
+{# Libellé : classes ajoutées sans écraser celles passées par le gabarit. #}
+{% block form_label -%}
+    {%- set label_attr = label_attr|merge({class: ((label_attr.class|default('')) ~ ' ' ~ block('form_label_class'))|trim}) -%}
+    {{- parent() -}}
+{%- endblock %}
+
+{% block form_help -%}
+    {%- if help is not empty -%}
+        {%- set help_attr = help_attr|merge({class: ((help_attr.class|default('')) ~ ' font-body text-label-md text-light-on-surface-variant')|trim}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock %}
+
+{# Erreurs : liste reliée au champ (id attendu par aria-describedby), annoncée aux lecteurs d'écran. #}
+{% block form_errors -%}
+    {%- if errors|length > 0 -%}
+        <ul id="{{ id }}_erreurs" class="font-body text-body-md text-light-error">
+            {%- for error in errors -%}
+                <li>{{ error.message }}</li>
+            {%- endfor -%}
+        </ul>
+    {%- endif -%}
+{%- endblock %}
+
+{% block form_row -%}
+    <div class="flex flex-col gap-2">
+        {{- form_label(form) -}}
+        {{- form_widget(form) -}}
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock %}
+
+{# Case à cocher : libellé à droite du champ. #}
+{% block checkbox_row -%}
+    <div class="flex flex-col gap-2">
+        <div class="flex items-start gap-3">
+            {{- form_widget(form) -}}
+            {{- form_label(form, null, {label_attr: {class: 'font-body text-body-md text-light-on-surface-variant'}}) -}}
+        </div>
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock %}
+
+{# Le libellé d'une case à cocher n'a pas le style des autres libellés (déjà passé en label_attr). #}
+{% block checkbox_label -%}
+    {{- block('form_label') -}}
+{%- endblock %}
+
+{# Champ mot de passe : bouton « afficher / masquer » géré par le contrôleur Stimulus password-toggle. #}
+{% block password_widget -%}
+    {%- set type = type|default('password') -%}
+    {%- set attr = attr|merge({'data-password-toggle-target': 'input', class: ((attr.class|default('')) ~ ' pr-12')|trim}) -%}
+    <div class="relative flex items-center" data-controller="password-toggle">
+        {{- block('form_widget_simple') -}}
+        <button type="button" data-password-toggle-target="button" data-action="password-toggle#toggle" aria-pressed="false" aria-label="Afficher le mot de passe" class="absolute right-3 text-light-on-surface-variant hover:text-light-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true" data-password-toggle-target="icon">visibility</span>
+        </button>
+    </div>
+{%- endblock %}
+
+{% block choice_widget_expanded -%}
+    <div {{ block('widget_container_attributes') }} class="flex flex-col gap-2">
+        {%- for child in form %}
+            <div class="flex items-start gap-3">
+                {{- form_widget(child) -}}
+                {{- form_label(child, null, {translation_domain: choice_translation_domain}) -}}
+            </div>
+        {% endfor -%}
+    </div>
+{%- endblock %}

@@ -1,0 +1,38 @@
+{#
+ Gabarit commun des emails (ADR 0004 D15) : styles en ligne (les clients de messagerie ignorent les feuilles de style),
+ polices système, palette du design, logo intégré via l'espace de noms Twig « images ».
+ Blocs : `titre` (titre du message), `contenu` (corps). Variable `email` fournie par TemplatedEmail.
+#}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titre %}{{ site_name }}{% endblock %}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#FBF7FA;color:#1F1A1E;font-family:Georgia,'Times New Roman',serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FBF7FA;">
+        <tr>
+            <td align="center" style="padding:24px 12px;">
+                <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #D8C8D4;border-radius:8px;">
+                    <tr>
+                        <td align="center" style="padding:24px 24px 16px 24px;border-bottom:3px solid #7E4881;">
+                            <img src="{{ email.image('@images/logo-mediator.png') }}" alt="{{ site_name }}" width="96" height="96" style="display:block;width:96px;height:96px;border:0;">
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding:24px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:24px;color:#1F1A1E;">
+                            {% block contenu %}{% endblock %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding:16px 24px;background-color:#F5EBF1;border-top:1px solid #D8C8D4;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#4E444D;">
+                            {{ site_name }} — {{ demo_notice }}
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

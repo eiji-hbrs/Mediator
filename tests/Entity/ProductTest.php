@@ -72,6 +72,7 @@ final class ProductTest extends KernelTestCase
     {
         return (new Product())
             ->setName('Harpe de test')
+            ->setReference('TST-HARPE-001')
             ->setDescription('Description de test.')
             ->setInstrumentType(InstrumentType::HarpeCeltique)
             ->setBrand('Camac')

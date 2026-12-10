@@ -1,8 +1,15 @@
 twig:
     file_name_pattern: '*.twig'
+    paths:
+        # Images d'AssetMapper, intégrées aux emails : email.image('@images/logo-mediator.png') (ADR 0004 D15).
+        '%kernel.project_dir%/assets/images': images
     globals:
         # Nom du site, affiché dans le titre, l'en-tête et le pied de page (et les futurs emails).
         site_name: 'Mediator'
+        # Mention du caractère pédagogique du projet (pied de page, dialogues légaux, ADR 0004 D11).
+        demo_notice: 'Projet de démonstration — TP-WEB2026'
+        # Forfait de livraison en centimes (même source que le calcul de la commande).
+        shipping_flat_fee_in_cents: '%app.shipping_flat_fee_in_cents%'
 
 when@test:
     twig:

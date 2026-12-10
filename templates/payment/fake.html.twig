@@ -1,24 +1,32 @@
 {% extends 'base.html.twig' %}
+{% from '_partials/_macros.html.twig' import page_header %}
 
 {% block title %}Paiement de la commande {{ order.reference }}{% endblock %}
 
-{% block body %}
-    <h1>Paiement sécurisé <span class="muted">(simulation)</span></h1>
-    <p class="muted">Cette page imite une passerelle bancaire : aucune carte n'est demandée et aucun montant n'est débité.</p>
+{% block conteneur %}
+    <section class="bg-light-surface-container-low">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 py-16">
+            <div class="max-w-xl mx-auto bg-light-surface border border-light-outline-variant rounded-xl p-8 sm:p-10 flex flex-col gap-6">
+                <div class="flex flex-col gap-2 text-center">
+                    <span class="font-label text-label-md text-light-primary uppercase tracking-widest">Passerelle bancaire factice</span>
+                    <h1 class="font-headline text-display-md text-light-on-surface">Paiement sécurisé <span class="muted font-body text-body-lg text-light-on-surface-variant">(simulation)</span></h1>
+                    <p class="muted font-body text-body-md text-light-on-surface-variant">Cette page imite une passerelle bancaire : aucune carte n'est demandée et aucun montant n'est débité.</p>
+                </div>
 
-    <div class="cart-summary">
-        <p>Commande <strong>{{ order.reference }}</strong></p>
-        <p class="cart-total">Montant à régler : <strong>{{ order.totalInCents|price }}</strong> <span class="muted">TTC</span></p>
-    </div>
+                <div class="cart-summary rounded-md bg-light-surface-container border border-light-outline-variant p-5 flex flex-col gap-2 font-body text-body-md">
+                    <p class="text-light-on-surface-variant">Commande <strong class="text-light-on-surface">{{ order.reference }}</strong></p>
+                    <p class="cart-total flex items-baseline justify-between"><span class="font-title text-title-lg text-light-on-surface">Montant à régler <span class="muted font-body text-label-md text-light-on-surface-variant">TTC</span></span> <strong class="font-headline text-headline-lg tabular-nums text-light-primary">{{ order.totalInCents|price }}</strong></p>
+                </div>
 
-    <form method="post" action="{{ path('app_fake_payment_submit', {id: order.id}) }}">
-        <input type="hidden" name="_token" value="{{ csrf_token('fake_payment_' ~ order.id) }}">
-        <p>
-            <button type="submit" name="outcome" value="success">Simuler succès</button>
-            <button type="submit" name="outcome" value="failure">Simuler échec / fonds insuffisants</button>
-            <button type="submit" name="outcome" value="abandon">Simuler abandon</button>
-        </p>
-    </form>
+                <form method="post" action="{{ path('app_fake_payment_submit', {id: order.id}) }}" class="flex flex-col gap-3">
+                    <input type="hidden" name="_token" value="{{ csrf_token('fake_payment_' ~ order.id) }}">
+                    <button type="submit" name="outcome" value="success" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-secondary transition-colors duration-state-change font-label text-label-lg">Simuler succès</button>
+                    <button type="submit" name="outcome" value="failure" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full border border-light-outline text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change font-label text-label-lg">Simuler échec / fonds insuffisants</button>
+                    <button type="submit" name="outcome" value="abandon" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full border border-light-error text-light-error hover:bg-light-error-container transition-colors duration-state-change font-label text-label-lg">Simuler abandon</button>
+                </form>
 
-    <p><a href="{{ path('app_order_show', {id: order.id}) }}">Retour à ma commande</a></p>
+                <p class="text-center"><a class="font-label text-label-lg text-light-primary hover:underline" href="{{ path('app_order_show', {id: order.id}) }}">Retour à ma commande</a></p>
+            </div>
+        </div>
+    </section>
 {% endblock %}

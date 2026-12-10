@@ -1,53 +1,71 @@
 {% extends 'base.html.twig' %}
+{% from '_partials/_macros.html.twig' import page_header %}
+
+{% form_theme form 'form/mediator_theme.html.twig' %}
 
 {% block title %}Validation de la commande{% endblock %}
 
-{% block body %}
-    <h1>Valider ma commande</h1>
+{% block conteneur %}
+    {{ page_header('Dernière étape avant le paiement', 'Valider ma commande') }}
 
-    <section aria-labelledby="recap">
-        <h2 id="recap">Récapitulatif</h2>
-        <table class="cart-table">
-            <thead>
-                <tr>
-                    <th scope="col">Produit</th>
-                    <th scope="col">Prix unitaire</th>
-                    <th scope="col">Quantité</th>
-                    <th scope="col">Total</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for line in lines %}
-                    <tr>
-                        <th scope="row">{{ line.product.name }} <span class="muted">{{ line.product.brand }}</span></th>
-                        <td>{{ line.product.priceInCents|price }}</td>
-                        <td>{{ line.quantity }}</td>
-                        <td>{{ line.totalInCents|price }}</td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        <div class="cart-summary">
-            <p>Sous-total : <strong>{{ subtotalInCents|price }}</strong></p>
-            <p class="cart-shipping">Livraison : <strong>{{ shippingInCents|price }}</strong></p>
-            <p class="cart-total">Total : <strong>{{ totalInCents|price }}</strong> <span class="muted">TTC</span></p>
-            <p><a href="{{ path('app_cart') }}">Modifier le panier</a></p>
-        </div>
-    </section>
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <section aria-labelledby="livraison" class="lg:col-span-7 bg-light-surface border border-light-outline-variant rounded-xl p-6 sm:p-8 flex flex-col gap-6">
+            <h2 id="livraison" class="font-title text-headline-md text-light-on-surface">Adresse de livraison</h2>
+            {{ form_start(form, {attr: {class: 'flex flex-col gap-5', novalidate: 'novalidate'}}) }}
+                {{ form_row(form.fullName) }}
+                {{ form_row(form.street) }}
+                {{ form_row(form.streetComplement) }}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    {{ form_row(form.postalCode) }}
+                    {{ form_row(form.city) }}
+                </div>
+                {{ form_row(form.countryCode) }}
+                {{ form_widget(form.cartFingerprint) }}
+                {{ form_errors(form.cartFingerprint) }}
+                <button type="submit" class="btn inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-secondary transition-colors duration-state-change font-label text-label-lg">Confirmer la commande</button>
+            {{ form_end(form) }}
+            <p class="muted font-body text-body-md text-light-on-surface-variant">Le paiement s'effectue à l'étape suivante.</p>
+        </section>
 
-    <section aria-labelledby="livraison">
-        <h2 id="livraison">Adresse de livraison</h2>
-        {{ form_start(form) }}
-            {{ form_row(form.fullName) }}
-            {{ form_row(form.street) }}
-            {{ form_row(form.streetComplement) }}
-            {{ form_row(form.postalCode) }}
-            {{ form_row(form.city) }}
-            {{ form_row(form.countryCode) }}
-            {{ form_widget(form.cartFingerprint) }}
-            {{ form_errors(form.cartFingerprint) }}
-            <button type="submit" class="btn">Confirmer la commande</button>
-        {{ form_end(form) }}
-        <p class="muted">Le paiement s'effectue à l'étape suivante.</p>
-    </section>
+        <section aria-labelledby="recap" class="lg:col-span-5 bg-light-surface border border-light-outline-variant rounded-xl flex flex-col">
+            <h2 id="recap" class="font-title text-headline-md text-light-on-surface p-6 pb-4">Récapitulatif</h2>
+            <div class="overflow-x-auto">
+                <table class="cart-table w-full text-left font-body text-body-md">
+                    <thead class="bg-light-surface-container-low text-light-on-surface-variant font-label text-label-md">
+                        <tr>
+                            <th scope="col" class="px-4 py-3">Produit</th>
+                            <th scope="col" class="px-4 py-3">Prix unitaire</th>
+                            <th scope="col" class="px-4 py-3">Quantité</th>
+                            <th scope="col" class="px-4 py-3">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-light-outline-variant">
+                        {% for line in lines %}
+                            <tr>
+                                <th scope="row" class="px-4 py-3 font-normal">
+                                    <div class="flex items-center gap-3">
+                                        {% if line.product.imageFilename %}
+                                            <img class="w-12 h-12 shrink-0 rounded-sm object-cover border border-light-outline-variant" src="{{ line.product.imageFilename|imagine_filter('product_thumb') }}" alt="{{ line.product.name }}" width="48" height="48">
+                                        {% else %}
+                                            <div class="w-12 h-12 shrink-0 rounded-sm flex items-center justify-center bg-light-surface-container text-light-on-surface-variant text-xl border border-light-outline-variant" role="img" aria-label="Aucune image pour {{ line.product.name }}"><span aria-hidden="true">♪</span></div>
+                                        {% endif %}
+                                        <div class="min-w-0">{{ line.product.name }} <span class="muted block font-label text-label-md text-light-primary">{{ line.product.brand }}</span></div>
+                                    </div>
+                                </th>
+                                <td class="px-4 py-3 tabular-nums whitespace-nowrap">{{ line.product.priceInCents|price }}</td>
+                                <td class="px-4 py-3 tabular-nums">{{ line.quantity }}</td>
+                                <td class="px-4 py-3 tabular-nums whitespace-nowrap">{{ line.totalInCents|price }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="cart-summary p-6 flex flex-col gap-3 font-body text-body-md border-t border-light-outline-variant">
+                <p class="flex items-center justify-between text-light-on-surface-variant"><span>Sous-total</span> <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">{{ subtotalInCents|price }}</strong></p>
+                <p class="cart-shipping flex items-center justify-between text-light-on-surface-variant"><span>Livraison</span> <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">{{ shippingInCents|price }}</strong></p>
+                <p class="cart-total pt-3 border-t border-light-outline-variant flex items-baseline justify-between"><span class="font-title text-title-lg text-light-on-surface">Total <span class="muted font-body text-label-md text-light-on-surface-variant">TTC</span></span> <strong class="font-headline text-headline-lg tabular-nums text-light-primary">{{ totalInCents|price }}</strong></p>
+                <p><a class="font-label text-label-lg text-light-primary hover:underline" href="{{ path('app_cart') }}">Modifier le panier</a></p>
+            </div>
+        </section>
+    </div>
 {% endblock %}

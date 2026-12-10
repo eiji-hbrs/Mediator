@@ -21,12 +21,12 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 En mode développement, **toutes les briques importantes tournent dans des conteneurs Docker isolés** orchestrés via `compose.yaml` (`docker compose`), avec une séparation stricte entre le serveur HTTP et le runtime PHP :
 
 ### 2.1 Services Docker (`compose.yaml`)
-Six services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit), `worker` (Messenger). Détail : `compose.yaml` et `docs/devops/docker-setup.md`.
+Sept services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit), `worker` (Messenger), `tailwind` (compilation CSS en `--watch`, binaire vérifié par SHA-256). Détail : `compose.yaml` et `docs/devops/docker-setup.md`.
 
 ### 2.2 Stack Applicative
 - **Langage :** PHP 8.5+ (`declare(strict_types=1);` obligatoire en haut de chaque fichier PHP).
 - **ORM :** Doctrine ORM 3.x (Migrations obligatoires, aucun `doctrine:schema:update --force`).
-- **Front-end :** Twig + **AssetMapper** (zéro Node.js / Webpack) + **Symfony UX** (`ux-twig-component`, `ux-live-component`, `ux-turbo`).
+- **Front-end :** Twig + **AssetMapper** (zéro Node.js / Webpack) + **Symfony UX** (`ux-twig-component`, `ux-live-component`, `ux-turbo` installé mais Turbo Drive désactivé) + **Tailwind CSS v3** (`symfonycasts/tailwind-bundle`, binaire autonome) ; design Mediator : ADR 0004.
 - **Gestion des Images :** `VichUploaderBundle` + `LiipImagineBundle` pour la génération de miniatures, stockées dans `public/uploads/products/`.
 - **Back-office :** `EasyAdminBundle` 5.
 - **Données de démo :** `doctrine/doctrine-fixtures-bundle` + `zenstruck/foundry` (factories), en dépendances `--dev`.
@@ -129,7 +129,7 @@ Mémoire partagée et versionnée (décisions, préférences, points ouverts) �
 
 ## 9. Documentation de référence
 
-À lire seulement quand la tâche le demande. Rédigés : `overview.md`, `database-schema.md`, `decisions/` (ADR 0001 à 0003), `docker-setup.md`. Restent à créer à l'étape 13 : `github-actions.md` et `vps-preprod.md` (agent `redacteur-docs` ; ADR de `decisions/` : agent `architecte`).
+À lire seulement quand la tâche le demande. Rédigés : `overview.md`, `database-schema.md`, `decisions/` (ADR 0001 à 0004), `docker-setup.md`, `github-actions.md`, `vps-preprod.md` (agent `redacteur-docs` ; ADR de `decisions/` : agent `architecte`).
 - Architecture : `docs/architecture/overview.md`
 - Schéma BDD : `docs/architecture/database-schema.md`
 - Décisions : `docs/architecture/decisions/`

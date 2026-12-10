@@ -1,33 +1,41 @@
 {% extends 'base.html.twig' %}
+{% from '_partials/_macros.html.twig' import page_header, icon %}
 
 {% block title %}Mes commandes{% endblock %}
 
-{% block body %}
-    <h1>Mes commandes</h1>
+{% block conteneur %}
+    {{ page_header('Espace client', 'Mes commandes') }}
 
-    {% if orders is empty %}
-        <p class="empty">Vous n'avez pas encore passé de commande. <a href="{{ path('app_catalog') }}">Découvrir le catalogue</a></p>
-    {% else %}
-        <table class="cart-table">
-            <thead>
-                <tr>
-                    <th scope="col">Référence</th>
-                    <th scope="col">Date</th>
-                    <th scope="col">Statut</th>
-                    <th scope="col">Total</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for order in orders %}
-                    <tr>
-                        <th scope="row"><a href="{{ path('app_order_show', {id: order.id.toRfc4122}) }}">{{ order.reference }}</a></th>
-                        <td>{{ order.createdAt|date('d/m/Y H:i') }}</td>
-                        <td>{{ order.status.label }}</td>
-                        <td>{{ order.totalInCents|price }}</td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    {% endif %}
-    <p><a href="{{ path('app_account') }}">Retour à mon compte</a></p>
+    <section class="max-w-7xl mx-auto px-4 sm:px-8 py-12 flex flex-col gap-6">
+        {% if orders is empty %}
+            <div class="bg-light-surface border border-light-outline-variant rounded-xl p-12 text-center flex flex-col items-center gap-4">
+                {{ icon('receipt_long', 'text-[40px] text-light-outline') }}
+                <p class="empty font-body text-body-lg text-light-on-surface-variant">Vous n'avez pas encore passé de commande. <a class="text-light-primary hover:underline" href="{{ path('app_catalog') }}">Découvrir le catalogue</a></p>
+            </div>
+        {% else %}
+            <div class="bg-light-surface border border-light-outline-variant rounded-xl overflow-x-auto">
+                <table class="cart-table w-full text-left font-body text-body-md">
+                    <thead class="bg-light-surface-container-low text-light-on-surface-variant font-label text-label-md">
+                        <tr>
+                            <th scope="col" class="px-4 py-3">Référence</th>
+                            <th scope="col" class="px-4 py-3">Date</th>
+                            <th scope="col" class="px-4 py-3">Statut</th>
+                            <th scope="col" class="px-4 py-3">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-light-outline-variant">
+                        {% for order in orders %}
+                            <tr>
+                                <th scope="row" class="px-4 py-4 font-normal"><a class="font-mono text-mono-sm text-light-primary hover:underline" href="{{ path('app_order_show', {id: order.id.toRfc4122}) }}">{{ order.reference }}</a></th>
+                                <td class="px-4 py-4 whitespace-nowrap">{{ order.createdAt|date('d/m/Y H:i') }}</td>
+                                <td class="px-4 py-4"><span class="inline-flex rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-1 font-label text-label-md">{{ order.status.label }}</span></td>
+                                <td class="px-4 py-4 tabular-nums whitespace-nowrap">{{ order.totalInCents|price }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+        <p><a class="inline-flex items-center gap-2 font-label text-label-lg text-light-primary hover:underline" href="{{ path('app_account') }}">{{ icon('arrow_back', 'text-[18px]') }}Retour à mon compte</a></p>
+    </section>
 {% endblock %}

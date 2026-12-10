@@ -1,0 +1,24 @@
+{#
+ Macros partagées. Usage : {% from '_partials/_macros.html.twig' import price, icon %}
+#}
+
+{# Prix en centimes (entier) -> « 1 890,00 € » (arithmétique entière, voir le filtre `price`). #}
+{% macro price(cents) -%}
+    {{ cents|price }}
+{%- endmacro %}
+
+{# Icône Material Symbols (sous-ensemble local) ; décorative : le texte ou l'aria-label du parent la décrit. #}
+{% macro icon(name, classes = '') -%}
+    <span class="material-symbols-outlined {{ classes }}" aria-hidden="true">{{ name }}</span>
+{%- endmacro %}
+
+{# Bandeau de titre des pages courantes (surtitre, h1, introduction facultative). #}
+{% macro page_header(eyebrow, title, intro = null) -%}
+    <section class="bg-light-surface-container-low border-b border-light-outline-variant">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 py-10 flex flex-col gap-3">
+            <span class="font-label text-label-md text-light-primary uppercase tracking-widest">{{ eyebrow }}</span>
+            <h1 class="font-headline text-display-md text-light-on-surface">{{ title }}</h1>
+            {% if intro %}<p class="font-body text-body-lg text-light-on-surface-variant max-w-prose">{{ intro }}</p>{% endif %}
+        </div>
+    </section>
+{%- endmacro %}

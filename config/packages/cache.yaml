@@ -22,3 +22,6 @@ framework:
             # État du limiteur d'inscriptions (framework.yaml, rate_limiter.registration).
             cache.registration_limiter:
                 adapter: cache.app
+            # État du limiteur du formulaire de contact (framework.yaml, rate_limiter.contact).
+            cache.contact_limiter:
+                adapter: cache.app
