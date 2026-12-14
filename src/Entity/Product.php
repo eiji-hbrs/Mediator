@@ -27,7 +27,7 @@ use Vich\UploaderBundle\Mapping\Attribute as Vich;
 #[ORM\Index(name: 'idx_product_slug', columns: ['slug'])]
 #[ORM\UniqueConstraint(name: 'uniq_product_reference', columns: ['reference'])]
 #[ORM\HasLifecycleCallbacks]
-#[UniqueEntity(fields: ['reference'], message: 'Cette référence est déjà utilisée par un autre produit.')]
+#[UniqueEntity(fields: ['reference'], message: 'product.reference.unique')]
 #[Vich\Uploadable]
 class Product
 {
@@ -80,13 +80,13 @@ class Product
     /** Prix TTC en centimes. */
     #[ORM\Column(options: ['unsigned' => true])]
     #[Assert\Positive]
-    #[Assert\LessThanOrEqual(value: self::MAX_PRICE_IN_CENTS, message: 'Le prix ne peut pas dépasser 99 990 €.')]
+    #[Assert\LessThanOrEqual(value: self::MAX_PRICE_IN_CENTS, message: 'product.price.max')]
     private int $priceInCents = 0;
 
     /** Modifié côté vente uniquement par le gestionnaire de stock. */
     #[ORM\Column(options: ['unsigned' => true, 'default' => 0])]
     #[Assert\PositiveOrZero]
-    #[Assert\LessThanOrEqual(value: self::MAX_STOCK, message: 'Le stock ne peut pas dépasser 100 000 unités.')]
+    #[Assert\LessThanOrEqual(value: self::MAX_STOCK, message: 'product.stock.max')]
     private int $stock = 0;
 
     #[ORM\Column(length: 255, nullable: true)]
@@ -99,7 +99,7 @@ class Product
     /** Images de galerie, affichées après l'image principale. */
     #[ORM\OneToMany(targetEntity: ProductImage::class, mappedBy: 'product', cascade: ['persist'], orphanRemoval: true)]
     #[ORM\OrderBy(['position' => 'ASC'])]
-    #[Assert\Count(max: self::MAX_GALLERY_IMAGES, maxMessage: 'Une fiche accepte au plus {{ limit }} images de galerie.')]
+    #[Assert\Count(max: self::MAX_GALLERY_IMAGES, maxMessage: 'product.gallery.max')]
     #[Assert\Valid]
     private Collection $images;
 
@@ -107,7 +107,7 @@ class Product
     #[ORM\Column(length: 32)]
     #[Assert\NotBlank]
     #[Assert\Length(min: 3, max: 32)]
-    #[Assert\Regex(pattern: '/^[A-Z0-9]+(?:-[A-Z0-9]+)*\z/', message: 'La référence ne peut contenir que des lettres, des chiffres et des tirets (ex. MED-LYR-007).')]
+    #[Assert\Regex(pattern: '/^[A-Z0-9]+(?:-[A-Z0-9]+)*\z/', message: 'product.reference.format')]
     private string $reference = '';
 
     /** Accroche de la carte catalogue. */
@@ -125,7 +125,7 @@ class Product
      * @var list<array{label: string, value: string}>
      */
     #[ORM\Column(type: 'json')]
-    #[Assert\Count(max: self::MAX_HIGHLIGHTS, maxMessage: 'Au plus {{ limit }} points forts.')]
+    #[Assert\Count(max: self::MAX_HIGHLIGHTS, maxMessage: 'product.highlights.max')]
     #[Assert\All([
         new Assert\Sequentially([
             new Assert\NotNull(),
@@ -148,7 +148,7 @@ class Product
      * @var list<array{label: string, value: string}>
      */
     #[ORM\Column(type: 'json')]
-    #[Assert\Count(max: self::MAX_SPECIFICATIONS, maxMessage: 'Au plus {{ limit }} caractéristiques.')]
+    #[Assert\Count(max: self::MAX_SPECIFICATIONS, maxMessage: 'product.specifications.max')]
     #[Assert\All([
         new Assert\Sequentially([
             new Assert\NotNull(),
@@ -257,7 +257,7 @@ class Product
         }
 
         if ($this->instrumentFamily !== $this->instrumentType->family()) {
-            $context->buildViolation('Le type « {{ type }} » n\'appartient pas à la famille « {{ famille }} ».')
+            $context->buildViolation('product.type_family_mismatch')
                 ->setParameter('{{ type }}', $this->instrumentType->label())
                 ->setParameter('{{ famille }}', $this->instrumentFamily->label())
                 ->atPath('instrumentType')

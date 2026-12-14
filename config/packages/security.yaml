@@ -46,8 +46,9 @@ security:
     # Note: Only the *first* matching rule is applied
     access_control:
         - { path: ^/admin, roles: ROLE_ADMIN }
-        - { path: ^/compte, roles: ROLE_USER }
-        - { path: ^/commande, roles: ROLE_USER }
+        # Préfixes de langue /en et /es couverts (ADR 0005 D4) : sans eux, /en/compte serait public.
+        - { path: ^/(?:(?:en|es)/)?compte, roles: ROLE_USER }
+        - { path: ^/(?:(?:en|es)/)?commande, roles: ROLE_USER }
 
 when@test:
     security:

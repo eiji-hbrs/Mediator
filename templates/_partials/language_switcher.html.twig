@@ -1,0 +1,9 @@
+{# Sélecteur de langue (ADR 0005 D7) : liens GET vers la même page dans l'autre langue, sans formulaire ni CSRF. #}
+{# Paramètre : `classe` (classes du conteneur, pour l'en-tête de bureau et le menu mobile). #}
+{% set langue_courante = app.request.locale %}
+<nav class="language-switcher {{ classe|default('') }}" aria-label="{{ 'language_switcher.label'|trans }}">
+    {% for code in enabled_locales() %}
+        {% set actif = code == langue_courante %}
+        <a href="{{ locale_url(code) }}" lang="{{ code }}" hreflang="{{ code }}" aria-label="{{ locale_name(code) }}" class="inline-flex items-center justify-center px-2.5 py-1.5 rounded-sm font-label text-label-md transition-colors duration-state-change {{ actif ? 'text-light-primary bg-light-primary-container' : 'text-light-on-surface hover:text-light-primary' }}"{% if actif %} aria-current="true"{% endif %}>{{ code|upper }}</a>
+    {% endfor %}
+</nav>

@@ -19,6 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /** Défense en profondeur : en plus de la règle access_control « ^/commande ». */
 #[IsGranted('ROLE_USER')]
@@ -28,6 +29,7 @@ final class CheckoutController extends AbstractController
         private readonly CartService $cart,
         private readonly OrderPlacer $orderPlacer,
         private readonly PaymentGatewayInterface $paymentGateway,
+        private readonly TranslatorInterface $translator,
         #[Autowire('%app.shipping_flat_fee_in_cents%')]
         private readonly int $shippingFlatFeeInCents,
     ) {
@@ -38,7 +40,7 @@ final class CheckoutController extends AbstractController
     {
         $lines = $this->cart->getItems();
         if ([] === $lines) {
-            $this->addFlash('error', 'Votre panier est vide.');
+            $this->addFlash('error', $this->translator->trans('flash.checkout.cart_empty'));
 
             return $this->redirectToRoute('app_cart');
         }
@@ -61,13 +63,13 @@ final class CheckoutController extends AbstractController
                     '' === (string) $data->streetComplement ? null : $data->streetComplement,
                 ), (string) $data->cartFingerprint);
             } catch (OrderPlacementException $e) {
-                $this->addFlash('error', $e->getMessage());
+                $this->addFlash('error', $e->getTranslatableMessage()->trans($this->translator));
 
                 // Retour au récapitulatif à jour (nouvelle empreinte).
                 return $this->redirectToRoute($this->cart->count() > 0 ? 'app_checkout' : 'app_cart');
             }
 
-            $this->addFlash('success', 'Votre commande a bien été enregistrée.');
+            $this->addFlash('success', $this->translator->trans('flash.checkout.order_saved'));
 
             // La commande est enregistrée (« pending_payment ») : on enchaîne sur le paiement.
             return $this->redirect($this->paymentGateway->start($order)->url);

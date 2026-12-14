@@ -10,6 +10,7 @@ use App\Entity\Product;
 use App\Exception\CartException;
 use App\Repository\ProductRepository;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -163,7 +164,10 @@ final class CartService
             unset($cart[$id]);
             $this->write($cart);
 
-            throw new CartException(sprintf('« %s » n\'est plus disponible.', $product->getName()));
+            throw new CartException(
+                sprintf('« %s » n\'est plus disponible.', $product->getName()),
+                new TranslatableMessage('error.cart.product_unavailable_named', ['product' => $product->getName()]),
+            );
         }
 
         $quantity = min($wanted, $max);
@@ -180,7 +184,7 @@ final class CartService
         }
 
         return $this->products->findActiveById($product->toRfc4122())
-            ?? throw new CartException('Ce produit n\'est plus disponible.');
+            ?? throw new CartException('Ce produit n\'est plus disponible.', new TranslatableMessage('error.cart.product_unavailable'));
     }
 
     /**

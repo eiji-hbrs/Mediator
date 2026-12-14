@@ -15,6 +15,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Envoie la confirmation de commande (capturée par Mailpit en dev).
@@ -30,6 +31,7 @@ final class SendOrderConfirmationHandler
         private readonly OrderRepository $orders,
         private readonly MailerInterface $mailer,
         private readonly LoggerInterface $logger,
+        private readonly TranslatorInterface $translator,
         #[Autowire('%app.mailer_from%')]
         private readonly string $from,
     ) {
@@ -49,9 +51,11 @@ final class SendOrderConfirmationHandler
         $email = (new TemplatedEmail())
             ->from(new Address($this->from, 'Mediator'))
             ->to($order->getCustomerEmail())
-            ->subject(\sprintf('Confirmation de votre commande %s', $order->getReference()))
+            // Le worker n'a pas de requête : tout est rendu dans la langue figée de la commande (ADR 0005 D11).
+            ->subject($this->translator->trans('order_confirmation.subject', ['reference' => $order->getReference()], 'emails', $order->getLocale()))
+            ->locale($order->getLocale())
             ->htmlTemplate('email/order_confirmation.html.twig')
-            ->context(['order' => $order]);
+            ->context(['order' => $order, 'locale' => $order->getLocale()]);
 
         try {
             $this->mailer->send($email);

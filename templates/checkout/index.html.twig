@@ -3,14 +3,14 @@
 
 {% form_theme form 'form/mediator_theme.html.twig' %}
 
-{% block title %}Validation de la commande{% endblock %}
+{% block title %}{{ 'checkout.title'|trans }}{% endblock %}
 
 {% block conteneur %}
-    {{ page_header('Dernière étape avant le paiement', 'Valider ma commande') }}
+    {{ page_header('checkout.eyebrow'|trans, 'checkout.h1'|trans) }}
 
     <div class="max-w-7xl mx-auto px-4 sm:px-8 py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <section aria-labelledby="livraison" class="lg:col-span-7 bg-light-surface border border-light-outline-variant rounded-xl p-6 sm:p-8 flex flex-col gap-6">
-            <h2 id="livraison" class="font-title text-headline-md text-light-on-surface">Adresse de livraison</h2>
+            <h2 id="livraison" class="font-title text-headline-md text-light-on-surface">{{ 'common.shipping_address'|trans }}</h2>
             {{ form_start(form, {attr: {class: 'flex flex-col gap-5', novalidate: 'novalidate'}}) }}
                 {{ form_row(form.fullName) }}
                 {{ form_row(form.street) }}
@@ -22,21 +22,21 @@
                 {{ form_row(form.countryCode) }}
                 {{ form_widget(form.cartFingerprint) }}
                 {{ form_errors(form.cartFingerprint) }}
-                <button type="submit" class="btn inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-secondary transition-colors duration-state-change font-label text-label-lg">Confirmer la commande</button>
+                <button type="submit" class="btn inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-secondary transition-colors duration-state-change font-label text-label-lg">{{ 'checkout.submit'|trans }}</button>
             {{ form_end(form) }}
-            <p class="muted font-body text-body-md text-light-on-surface-variant">Le paiement s'effectue à l'étape suivante.</p>
+            <p class="muted font-body text-body-md text-light-on-surface-variant">{{ 'checkout.payment_next'|trans }}</p>
         </section>
 
         <section aria-labelledby="recap" class="lg:col-span-5 bg-light-surface border border-light-outline-variant rounded-xl flex flex-col">
-            <h2 id="recap" class="font-title text-headline-md text-light-on-surface p-6 pb-4">Récapitulatif</h2>
+            <h2 id="recap" class="font-title text-headline-md text-light-on-surface p-6 pb-4">{{ 'summary.title'|trans }}</h2>
             <div class="overflow-x-auto">
                 <table class="cart-table w-full text-left font-body text-body-md">
                     <thead class="bg-light-surface-container-low text-light-on-surface-variant font-label text-label-md">
                         <tr>
-                            <th scope="col" class="px-4 py-3">Produit</th>
-                            <th scope="col" class="px-4 py-3">Prix unitaire</th>
-                            <th scope="col" class="px-4 py-3">Quantité</th>
-                            <th scope="col" class="px-4 py-3">Total</th>
+                            <th scope="col" class="px-4 py-3">{{ 'table.product'|trans }}</th>
+                            <th scope="col" class="px-4 py-3">{{ 'table.unit_price'|trans }}</th>
+                            <th scope="col" class="px-4 py-3">{{ 'table.quantity'|trans }}</th>
+                            <th scope="col" class="px-4 py-3">{{ 'table.total'|trans }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-light-outline-variant">
@@ -47,7 +47,7 @@
                                         {% if line.product.imageFilename %}
                                             <img class="w-12 h-12 shrink-0 rounded-sm object-cover border border-light-outline-variant" src="{{ line.product.imageFilename|imagine_filter('product_thumb') }}" alt="{{ line.product.name }}" width="48" height="48">
                                         {% else %}
-                                            <div class="w-12 h-12 shrink-0 rounded-sm flex items-center justify-center bg-light-surface-container text-light-on-surface-variant text-xl border border-light-outline-variant" role="img" aria-label="Aucune image pour {{ line.product.name }}"><span aria-hidden="true">♪</span></div>
+                                            <div class="w-12 h-12 shrink-0 rounded-sm flex items-center justify-center bg-light-surface-container text-light-on-surface-variant text-xl border border-light-outline-variant" role="img" aria-label="{{ 'product.no_image'|trans({name: line.product.name}) }}"><span aria-hidden="true">♪</span></div>
                                         {% endif %}
                                         <div class="min-w-0">{{ line.product.name }} <span class="muted block font-label text-label-md text-light-primary">{{ line.product.brand }}</span></div>
                                     </div>
@@ -61,10 +61,10 @@
                 </table>
             </div>
             <div class="cart-summary p-6 flex flex-col gap-3 font-body text-body-md border-t border-light-outline-variant">
-                <p class="flex items-center justify-between text-light-on-surface-variant"><span>Sous-total</span> <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">{{ subtotalInCents|price }}</strong></p>
-                <p class="cart-shipping flex items-center justify-between text-light-on-surface-variant"><span>Livraison</span> <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">{{ shippingInCents|price }}</strong></p>
-                <p class="cart-total pt-3 border-t border-light-outline-variant flex items-baseline justify-between"><span class="font-title text-title-lg text-light-on-surface">Total <span class="muted font-body text-label-md text-light-on-surface-variant">TTC</span></span> <strong class="font-headline text-headline-lg tabular-nums text-light-primary">{{ totalInCents|price }}</strong></p>
-                <p><a class="font-label text-label-lg text-light-primary hover:underline" href="{{ path('app_cart') }}">Modifier le panier</a></p>
+                <p class="flex items-center justify-between text-light-on-surface-variant"><span>{{ 'summary.subtotal'|trans }}</span> <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">{{ subtotalInCents|price }}</strong></p>
+                <p class="cart-shipping flex items-center justify-between text-light-on-surface-variant"><span>{{ 'summary.shipping'|trans }}</span> <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">{{ shippingInCents|price }}</strong></p>
+                <p class="cart-total pt-3 border-t border-light-outline-variant flex items-baseline justify-between"><span class="font-title text-title-lg text-light-on-surface">{{ 'summary.total'|trans }} <span class="muted font-body text-label-md text-light-on-surface-variant">{{ 'common.tax_included'|trans }}</span></span> <strong class="font-headline text-headline-lg tabular-nums text-light-primary">{{ totalInCents|price }}</strong></p>
+                <p><a class="font-label text-label-lg text-light-primary hover:underline" href="{{ path('app_cart') }}">{{ 'checkout.edit_cart'|trans }}</a></p>
             </div>
         </section>
     </div>

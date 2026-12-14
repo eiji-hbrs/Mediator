@@ -1,0 +1,17 @@
+# Catálogo en español de los correos a clientes (ADR 0005 D14). El idioma del pedido (Order::locale) llega en el lote 4.
+
+order_confirmation:
+  subject: "Confirmación de su pedido {reference}"
+  heading: "Gracias por su pedido, {name}"
+  intro: "Hemos recibido su pago. Este es el resumen del pedido"
+  table:
+    item: "Artículo"
+    unit_price: "Precio unitario"
+    quantity: "Cantidad"
+    total: "Total"
+  subtotal: "Subtotal: {amount}"
+  shipping: "Envío: {amount}"
+  total: "Total pagado: {amount} IVA incl."
+  address: "Dirección de envío"
+  view_order: "Ver mi pedido"
+  signature: "El equipo de {site}"

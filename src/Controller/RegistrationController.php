@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class RegistrationController extends AbstractController
 {
@@ -22,6 +23,7 @@ final class RegistrationController extends AbstractController
         private readonly UserRegistration $registration,
         private readonly Security $security,
         private readonly RateLimiterFactoryInterface $registrationLimiter,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -44,7 +46,7 @@ final class RegistrationController extends AbstractController
                 // Limite de débit par IP, juste avant la création : seuls les formulaires soumis et valides comptent
                 // (une faute de frappe ou un jeton CSRF invalide ne consomme pas le quota). Au-delà, aucun compte n'est créé.
                 if (!$this->registrationLimiter->create($request->getClientIp() ?? 'inconnue')->consume()->isAccepted()) {
-                    $form->addError(new FormError('Trop de tentatives d\'inscription. Réessayez plus tard.'));
+                    $form->addError(new FormError($this->translator->trans('error.registration.rate_limited')));
 
                     return $this->render('security/register.html.twig', ['form' => $form], new Response(status: Response::HTTP_TOO_MANY_REQUESTS));
                 }
@@ -52,11 +54,11 @@ final class RegistrationController extends AbstractController
                 try {
                     $user = $this->registration->register($form->getData());
                 } catch (EmailAlreadyUsedException $e) {
-                    $form->get('email')->addError(new FormError($e->getMessage()));
+                    $form->get('email')->addError(new FormError($this->translator->trans('registration.email.already_used', [], 'validators')));
 
                     return $this->render('security/register.html.twig', ['form' => $form], new Response(status: $status));
                 }
-                $this->addFlash('success', 'Votre compte a été créé. Bienvenue !');
+                $this->addFlash('success', $this->translator->trans('flash.register.welcome'));
 
                 // Connexion automatique : le client arrive directement connecté.
                 return $this->security->login($user, 'form_login', 'main')

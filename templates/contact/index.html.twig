@@ -2,15 +2,15 @@
 
 {% form_theme form 'form/mediator_theme.html.twig' %}
 
-{% block title %}Contact{% endblock %}
+{% block title %}{{ 'header.nav.contact'|trans }}{% endblock %}
 
 {% block conteneur %}
     <section class="bg-light-surface-container-low border-b border-light-outline-variant">
         <div class="max-w-7xl mx-auto px-4 sm:px-8 py-12 flex flex-col gap-3">
-            <span class="font-label text-label-md text-light-primary uppercase tracking-widest">Correspondance et conseil</span>
-            <h1 class="font-headline text-display-lg text-light-on-surface">Nous contacter</h1>
+            <span class="font-label text-label-md text-light-primary uppercase tracking-widest">{{ 'contact.eyebrow'|trans }}</span>
+            <h1 class="font-headline text-display-lg text-light-on-surface">{{ 'contact.h1'|trans }}</h1>
             <p class="font-body text-body-lg text-light-on-surface-variant max-w-prose">
-                Une question sur un instrument ou sur une commande ? Écrivez-nous via le formulaire ci-dessous.
+                {{ 'contact.intro'|trans }}
             </p>
         </div>
     </section>
@@ -46,17 +46,17 @@
 
                 <div>
                     <button type="submit" class="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-secondary transition-colors duration-state-change font-label text-label-lg">
-                        Envoyer le message
+                        {{ 'contact.submit'|trans }}
                     </button>
                 </div>
             {{ form_end(form) }}
         </div>
 
         <aside class="lg:col-span-5 bg-light-surface-container border border-light-outline-variant rounded-md p-6 sm:p-8 flex flex-col gap-3">
-            <h2 class="font-headline text-headline-lg text-light-primary">Site de démonstration</h2>
-            <p class="font-body text-body-md text-light-on-surface">{{ demo_notice }}</p>
+            <h2 class="font-headline text-headline-lg text-light-primary">{{ 'contact.aside.title'|trans }}</h2>
+            <p class="font-body text-body-md text-light-on-surface">{{ 'site.demo_notice'|trans }}</p>
             <p class="font-body text-body-md text-light-on-surface-variant">
-                Votre message n'est lu par personne : il est envoyé vers une messagerie de test (Mailpit) et n'est conservé nulle part ailleurs. Aucun accusé de réception ne vous est adressé.
+                {{ 'contact.aside.privacy'|trans }}
             </p>
         </aside>
     </section>

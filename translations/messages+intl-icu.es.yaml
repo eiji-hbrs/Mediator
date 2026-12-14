@@ -1,0 +1,344 @@
+# Catálogo en español de la interfaz (ADR 0005 D14): mismas claves que el catálogo francés, que es la fuente de verdad.
+# Formato ICU (MessageFormat): parámetros con nombre {name}, plurales {count, plural, one {…} many {…} other {…}}.
+# Registro: trato de «usted», cortés y sobrio, en el tono de una tienda de instrumentos de gama alta.
+
+site:
+  demo_notice: "Proyecto de demostración — TP-WEB2026"
+
+common:
+  tax_included: "IVA incl."
+  shipping_address: "Dirección de envío"
+
+base:
+  default_title: "Instrumentos de cuerda pulsada"
+  skip_to_content: "Ir al contenido"
+
+language_switcher:
+  label: "Idioma del sitio"
+
+header:
+  home_aria: "{site} — inicio"
+  nav:
+    main_aria: "Navegación principal"
+    home: "Inicio"
+    instruments: "Instrumentos"
+    brands: "Casas"
+    contact: "Contacto"
+  account:
+    title: "Cuenta"
+    hello: "Hola, {name}"
+    orders: "Mis pedidos"
+    admin: "Administración"
+    logout: "Cerrar sesión"
+    login: "Iniciar sesión"
+    register: "Registrarse"
+  menu:
+    label: "Menú"
+    my_account: "Mi cuenta ({name})"
+
+footer:
+  tagline: "Liras, ukeleles, laúdes, guitarras y arpas: una tienda de instrumentos de cuerda pulsada."
+  nav:
+    aria: "Pie de página"
+    title: "Navegación"
+    cart: "Cesta"
+    my_account: "Mi cuenta"
+  info:
+    title: "Información"
+  legal:
+    mentions: "Aviso legal (demo)"
+    cgv: "Condiciones de venta (demo)"
+    data: "Datos personales (demo)"
+  no_real_payment: "No se efectúa ningún pago real."
+
+legal:
+  close: "Cerrar"
+
+home:
+  title: "Inicio — instrumentos de cuerda pulsada"
+  h1: "{site} — tienda de instrumentos de cuerda pulsada"
+  eyebrow: "Tienda de instrumentos de cuerda pulsada"
+  quote: "«Lo maravilloso de aprender es que nadie te lo puede quitar.»"
+  intro: "Liras, ukeleles, laúdes, guitarras y arpas: explore el catálogo de {site}, una tienda de demostración dedicada a los instrumentos de cuerda pulsada."
+  cta:
+    explore: "Explorar los instrumentos"
+    brands: "Descubrir las casas"
+  hero_alt: "Un arpa de nogal y un laúd con roseta, sobre un pedestal blanco frente a una pared rosa pálido"
+  categories:
+    eyebrow: "Catálogo por familias"
+    title: "Nuestras categorías de instrumentos"
+  houses:
+    eyebrow: "Casas de lutiería"
+    title: "Las casas del catálogo"
+    intro: "Un vistazo a las marcas cuyos instrumentos figuran actualmente en el catálogo."
+    cta: "Ver todas las casas"
+
+catalog:
+  eyebrow: "Catálogo completo"
+  h1: "Todos nuestros instrumentos"
+  intro: "Explore nuestras cinco familias de instrumentos de cuerda pulsada."
+  filter:
+    group_aria: "Filtrar por familia"
+    all: "Todas las familias"
+    label: "Familia:"
+  count: "{count, plural, one {# instrumento} many {# de instrumentos} other {# instrumentos}}"
+  empty: "No hay ningún instrumento disponible por el momento."
+  group_empty: "No hay ningún instrumento de esta familia por el momento."
+  discover: "Descubrir el catálogo"
+
+product:
+  no_image: "Sin imagen para {name}"
+  out_of_stock: "Agotado"
+  title: "{name} — {brand}"
+  breadcrumb:
+    aria: "Ruta de navegación"
+  gallery:
+    group_aria: "Vistas del instrumento"
+    view_alt: "{name} — vista {number}"
+    show_view: "Mostrar la vista {number}"
+  reference: "Ref. {reference}"
+  origin: "Origen: {origin}"
+  in_stock: "En stock ({count, plural, one {# disponible} many {# disponibles} other {# disponibles}})"
+  specifications: "Características"
+  delivery:
+    title: "Entrega y pago"
+    shipping: "Tarifa plana de envío: {fee} IVA incl. por pedido."
+    countries: "Países de entrega: {countries}."
+    payment: "Pago de demostración: {notice}. No se efectúa ningún cargo real."
+  related:
+    title: "Instrumentos similares"
+    see_family: "Ver toda la familia"
+
+brand:
+  eyebrow: "Todas las familias"
+  h1: "Todas nuestras casas"
+  intro: "Las marcas cuyos instrumentos figuran en el catálogo, clasificadas por familia."
+  empty: "Ninguna casa por el momento."
+
+table:
+  product: "Producto"
+  unit_price: "Precio unitario"
+  quantity: "Cantidad"
+  total: "Total"
+  actions: "Acciones"
+  reference: "Referencia"
+  date: "Fecha"
+  status: "Estado"
+
+summary:
+  title: "Resumen"
+  subtotal: "Subtotal"
+  shipping: "Envío"
+  total: "Total"
+
+cart:
+  title: "Cesta"
+  eyebrow: "Su selección"
+  h1: "Su cesta"
+  continue: "Seguir descubriendo"
+  empty: "Su cesta está vacía."
+  counter_aria: "Cesta, {count, plural, one {# artículo} many {# de artículos} other {# artículos}}"
+  add:
+    unavailable: "Este producto no está disponible para la compra en este momento."
+    button: "Añadir a la cesta"
+  line:
+    decrease: "Reducir la cantidad de {name}"
+    quantity_of: "Cantidad de {name}"
+    increase: "Aumentar la cantidad de {name}"
+    remove_aria: "Quitar {name} de la cesta"
+    remove: "Quitar"
+  summary:
+    aria: "Resumen de la cesta"
+    subtotal_items: "Subtotal ({count, plural, one {# artículo} many {# de artículos} other {# artículos}})"
+  checkout: "Tramitar el pedido"
+  clear: "Vaciar la cesta"
+  message:
+    added_capped: "Añadido a la cesta. Cantidad limitada a {quantity} (stock disponible o máximo por línea)."
+    added: "Añadido a la cesta ({quantity} en su cesta)."
+    capped: "Cantidad limitada a {quantity} (stock disponible o máximo por línea)."
+
+checkout:
+  title: "Confirmación del pedido"
+  eyebrow: "Último paso antes del pago"
+  h1: "Confirmar mi pedido"
+  submit: "Confirmar el pedido"
+  payment_next: "El pago se realiza en el paso siguiente."
+  edit_cart: "Modificar la cesta"
+
+payment:
+  title: "Pago del pedido {reference}"
+  eyebrow: "Pasarela bancaria ficticia"
+  h1: "Pago seguro"
+  simulation: "(simulación)"
+  intro: "Esta página imita una pasarela bancaria: no se solicita ninguna tarjeta y no se cobra ningún importe."
+  order: "Pedido"
+  amount_due: "Importe a pagar"
+  simulate:
+    success: "Simular éxito"
+    failure: "Simular fallo / fondos insuficientes"
+    abandon: "Simular abandono"
+  back_to_order: "Volver a mi pedido"
+
+contact:
+  eyebrow: "Correspondencia y asesoramiento"
+  h1: "Contáctenos"
+  intro: "¿Tiene una pregunta sobre un instrumento o un pedido? Escríbanos mediante el formulario siguiente."
+  submit: "Enviar el mensaje"
+  aside:
+    title: "Sitio de demostración"
+    privacy: "Nadie lee su mensaje: se envía a un buzón de pruebas (Mailpit) y no se conserva en ningún otro lugar. No se le envía ningún acuse de recibo."
+
+account:
+  title: "Mi cuenta"
+  eyebrow: "Área de cliente"
+  info:
+    title: "Mis datos"
+    name: "Nombre"
+    email: "Correo electrónico"
+  orders:
+    intro: "Consulte el estado de sus pedidos y retome un pago pendiente."
+
+order:
+  empty: "Todavía no ha realizado ningún pedido."
+  back_to_account: "Volver a mi cuenta"
+  title: "Pedido {reference}"
+  placed_on: "Realizado el {date} — estado:"
+  pending_notice: "Este pedido está pendiente de pago."
+  pay: "Pagar mi pedido"
+  back_to_orders: "Volver a mis pedidos"
+
+auth:
+  eyebrow: "Área de cliente de {site}"
+  email: "Correo electrónico"
+  password: "Contraseña"
+  password_show: "Mostrar la contraseña"
+  password_hide: "Ocultar la contraseña"
+  login:
+    intro: "Acceda al seguimiento de sus pedidos y a su área personal."
+    forgot: "¿Ha olvidado su contraseña?"
+    submit: "Iniciar sesión"
+    no_account: "¿Aún no tiene cuenta?"
+    create: "Crear una cuenta"
+  register:
+    submit: "Registrarse"
+    already: "¿Ya está registrado?"
+
+form:
+  checkout:
+    full_name: "Nombre del destinatario"
+    street: "Calle y número"
+    street_complement: "Complemento de dirección (opcional)"
+    postal_code: "Código postal"
+    city: "Ciudad"
+    country: "País"
+  contact:
+    first_name: "Nombre"
+    last_name: "Apellidos"
+    email: "Dirección de correo electrónico"
+    phone: "Teléfono"
+    subject: "Asunto de su consulta"
+    subject_placeholder: "Elegir un asunto"
+    message: "Mensaje"
+    consent: "Acepto que mis datos se utilicen únicamente para responder a mi consulta."
+    trap: "No rellenar este campo"
+  registration:
+    first_name: "Nombre"
+    last_name: "Apellidos"
+    email: "Correo electrónico"
+    password: "Contraseña (mínimo 12 caracteres)"
+    password_confirm: "Confirmar la contraseña"
+
+flash:
+  register:
+    welcome: "Su cuenta ha sido creada. ¡Bienvenido!"
+  checkout:
+    cart_empty: "Su cesta está vacía."
+    order_saved: "Su pedido se ha registrado correctamente."
+  contact:
+    sent: "Su mensaje se ha enviado correctamente."
+  payment:
+    not_pending: "Este pedido ya no está pendiente de pago."
+    paid: "Pago aceptado: su pedido está confirmado. Se le ha enviado un correo de confirmación."
+    declined: "Pago rechazado: fondos insuficientes. Puede volver a intentarlo."
+    abandoned: "Pago abandonado: su pedido ha sido cancelado."
+    out_of_stock: "Un artículo ya no está disponible en cantidad suficiente: su pedido ha sido cancelado y no se ha cobrado nada."
+    temporary_failure: "No se ha podido completar el pago, inténtelo de nuevo. No se ha cobrado nada."
+    abandon_temporary_failure: "No se ha podido registrar el abandono, inténtelo de nuevo. No se ha cobrado nada."
+    already_processed: "Este pedido ya ha sido procesado."
+
+error:
+  registration:
+    rate_limited: "Demasiados intentos de registro. Inténtelo de nuevo más tarde."
+  contact:
+    rate_limited: "Demasiados mensajes enviados. Inténtelo de nuevo más tarde."
+  cart:
+    product_unavailable: "Este producto ya no está disponible."
+    product_unavailable_named: "«{product}» ya no está disponible."
+  order:
+    cart_empty: "Su cesta está vacía."
+    cart_changed: "Su cesta ha cambiado desde que se mostró el resumen (precio, disponibilidad o cantidades). Revísela antes de confirmar."
+    insufficient_stock: "«{product}» ya no está disponible en cantidad suficiente."
+    max_total: "El importe de un pedido no puede superar {max, number} €. Reduzca las cantidades o realice varios pedidos."
+  stock:
+    not_in_catalog: "«{product}» ya no figura en el catálogo."
+    insufficient: "«{product}» ya no está disponible (stock insuficiente o producto retirado de la venta)."
+
+enum:
+  instrument_family:
+    lyre: "Lira"
+    ukulele: "Ukelele"
+    luth: "Laúd"
+    guitare_classique: "Guitarra clásica"
+    guitare_electrique: "Guitarra eléctrica"
+    basse: "Bajo eléctrico"
+    harpe: "Arpa"
+  instrument_group:
+    lyre: "Liras"
+    ukulele: "Ukeleles"
+    luth: "Laúdes"
+    guitare: "Guitarras"
+    harpe: "Arpas"
+  instrument_group_tagline:
+    lyre: "De 4, 7 y 8 cuerdas"
+    ukulele: "Del soprano al barítono"
+    luth: "Medieval, renacentista y barroco"
+    guitare: "Clásica, eléctrica y bajo"
+    harpe: "Celta, clásica y cromática"
+  instrument_group_image_alt:
+    lyre: "Lira de siete cuerdas en madera clara, apoyada sobre un soporte transparente"
+    ukulele: "Ukelele de concierto en madera de koa, visto en perspectiva"
+    luth: "Laúd de caja en forma de pera, con una roseta tallada"
+    guitare: "Guitarra clásica de tapa clara y aros de palisandro"
+    harpe: "Arpa celta de arce claro con las cuerdas tensadas"
+  instrument_type:
+    lyre_4_cordes: "Lira de 4 cuerdas"
+    lyre_7_cordes: "Lira de 7 cuerdas"
+    lyre_8_cordes: "Lira de 8 cuerdas"
+    ukulele_soprano: "Ukelele soprano"
+    ukulele_concert: "Ukelele de concierto"
+    ukulele_tenor: "Ukelele tenor"
+    ukulele_baryton: "Ukelele barítono"
+    luth_medieval: "Laúd medieval"
+    luth_renaissance: "Laúd renacentista"
+    luth_baroque: "Laúd barroco"
+    guitare_classique: "Guitarra clásica"
+    guitare_electrique: "Guitarra eléctrica"
+    basse: "Bajo eléctrico"
+    harpe_classique: "Arpa clásica"
+    harpe_celtique: "Arpa celta"
+    harpe_chromatique: "Arpa cromática"
+  order_status:
+    cart: "Cesta"
+    pending_payment: "Pendiente de pago"
+    paid: "Pagado"
+    shipped: "Enviado"
+    cancelled: "Cancelado"
+    refunded: "Reembolsado"
+  contact_subject:
+    conseil_lyre: "Asesoramiento: liras"
+    conseil_ukulele: "Asesoramiento: ukeleles"
+    conseil_luth: "Asesoramiento: laúdes"
+    conseil_guitare: "Asesoramiento: guitarras"
+    conseil_harpe: "Asesoramiento: arpas"
+    suivi_commande: "Seguimiento de pedido"
+    autre: "Otra consulta"

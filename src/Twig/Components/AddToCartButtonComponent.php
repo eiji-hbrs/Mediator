@@ -8,6 +8,7 @@ use App\Entity\Product;
 use App\Exception\CartException;
 use App\Repository\ProductRepository;
 use App\Service\CartService;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -40,6 +41,7 @@ final class AddToCartButtonComponent
     public function __construct(
         private readonly CartService $cart,
         private readonly ProductRepository $products,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -63,7 +65,7 @@ final class AddToCartButtonComponent
 
         $product = $this->getProduct();
         if (null === $product) {
-            $this->message = 'Ce produit n\'est plus disponible.';
+            $this->message = $this->translator->trans('error.cart.product_unavailable');
 
             return;
         }
@@ -75,10 +77,10 @@ final class AddToCartButtonComponent
             $change = $this->cart->add($product, $requested);
             $this->success = true;
             $this->message = $change->capped
-                ? sprintf('Ajouté au panier. Quantité limitée à %d (stock disponible ou plafond par ligne).', $change->quantity)
-                : sprintf('Ajouté au panier (%d dans votre panier).', $change->quantity);
+                ? $this->translator->trans('cart.message.added_capped', ['quantity' => $change->quantity])
+                : $this->translator->trans('cart.message.added', ['quantity' => $change->quantity]);
         } catch (CartException $e) {
-            $this->message = $e->getMessage();
+            $this->message = $e->getTranslatableMessage()->trans($this->translator);
         }
 
         $this->quantity = '1';

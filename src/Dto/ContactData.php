@@ -17,32 +17,32 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 final class ContactData
 {
-    #[Assert\NotBlank(message: 'Veuillez saisir votre prénom.')]
+    #[Assert\NotBlank(message: 'contact.first_name.required')]
     #[Assert\Length(max: 100)]
-    #[Assert\Regex(pattern: '/^[^\p{C}]*\z/u', message: 'Ce champ contient des caractères non autorisés.')]
+    #[Assert\Regex(pattern: '/^[^\p{C}]*\z/u', message: 'contact.control_characters')]
     public string $firstName = '';
 
-    #[Assert\NotBlank(message: 'Veuillez saisir votre nom.')]
+    #[Assert\NotBlank(message: 'contact.last_name.required')]
     #[Assert\Length(max: 100)]
-    #[Assert\Regex(pattern: '/^[^\p{C}]*\z/u', message: 'Ce champ contient des caractères non autorisés.')]
+    #[Assert\Regex(pattern: '/^[^\p{C}]*\z/u', message: 'contact.control_characters')]
     public string $lastName = '';
 
-    #[Assert\NotBlank(message: 'Veuillez saisir votre email.')]
-    #[Assert\Email(message: "Cet email n'est pas valide.", mode: Assert\Email::VALIDATION_MODE_STRICT)]
+    #[Assert\NotBlank(message: 'contact.email.required')]
+    #[Assert\Email(message: 'contact.email.invalid', mode: Assert\Email::VALIDATION_MODE_STRICT)]
     #[Assert\Length(max: 180)]
     public string $email = '';
 
     #[Assert\Length(max: 30)]
-    #[Assert\Regex(pattern: '/^[0-9 +().\-]*\z/', message: 'Le téléphone ne doit contenir que des chiffres, des espaces et + ( ) . -')]
+    #[Assert\Regex(pattern: '/^[0-9 +().\-]*\z/', message: 'contact.phone.invalid')]
     public ?string $phone = null;
 
-    #[Assert\NotNull(message: 'Veuillez choisir un objet.')]
+    #[Assert\NotNull(message: 'contact.subject.required')]
     public ?ContactSubject $subject = null;
 
-    #[Assert\NotBlank(message: 'Veuillez saisir votre message.')]
-    #[Assert\Length(min: 10, max: 3000, minMessage: 'Votre message doit contenir au moins {{ limit }} caractères.', maxMessage: 'Votre message ne peut pas dépasser {{ limit }} caractères.')]
+    #[Assert\NotBlank(message: 'contact.message.required')]
+    #[Assert\Length(min: 10, max: 3000, minMessage: 'contact.message.too_short', maxMessage: 'contact.message.too_long')]
     public string $message = '';
 
-    #[Assert\IsTrue(message: 'Vous devez accepter le traitement de vos données pour envoyer ce message.')]
+    #[Assert\IsTrue(message: 'contact.consent.required')]
     public bool $consent = false;
 }

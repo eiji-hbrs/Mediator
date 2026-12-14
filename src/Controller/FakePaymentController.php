@@ -19,6 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /** Fausse passerelle bancaire (mode simulation, CLAUDE.md §4.4) : trois boutons, aucun vrai paiement. */
 #[IsGranted('ROLE_USER')]
@@ -27,6 +28,7 @@ final class FakePaymentController extends AbstractController
     public function __construct(
         private readonly PaymentGatewayInterface $gateway,
         private readonly PaymentProcessor $processor,
+        private readonly TranslatorInterface $translator,
         #[Autowire('%app.fake_payment_enabled%')]
         private readonly bool $fakePaymentEnabled,
     ) {
@@ -74,23 +76,23 @@ final class FakePaymentController extends AbstractController
 
         // Après un résultat, le détail de la commande ; après un échec, la page de paiement pour réessayer
         // (le panier est vidé depuis la création de la commande : le checkout n'est plus un retour possible).
-        [$type, $message, $route] = match ($feedback) {
-            PaymentFeedback::Paid => ['success', 'Paiement accepté : votre commande est confirmée. Un email de confirmation vous a été envoyé.', 'app_order_show'],
-            PaymentFeedback::Declined => ['error', 'Paiement refusé : fonds insuffisants. Vous pouvez réessayer.', 'app_fake_payment'],
-            PaymentFeedback::Abandoned => ['info', 'Paiement abandonné : votre commande a été annulée.', 'app_order_show'],
-            PaymentFeedback::OutOfStock => ['error', 'Un article n\'est plus disponible en quantité suffisante : votre commande a été annulée, rien n\'a été débité.', 'app_order_show'],
-            PaymentFeedback::TemporaryFailure => ['error', 'Le paiement n\'a pas pu aboutir, réessayez. Rien n\'a été débité.', 'app_fake_payment'],
-            PaymentFeedback::AbandonTemporaryFailure => ['error', 'L\'abandon n\'a pas pu être enregistré, réessayez. Rien n\'a été débité.', 'app_fake_payment'],
-            PaymentFeedback::AlreadyProcessed => ['info', 'Cette commande a déjà été traitée.', 'app_order_show'],
+        [$type, $messageKey, $route] = match ($feedback) {
+            PaymentFeedback::Paid => ['success', 'flash.payment.paid', 'app_order_show'],
+            PaymentFeedback::Declined => ['error', 'flash.payment.declined', 'app_fake_payment'],
+            PaymentFeedback::Abandoned => ['info', 'flash.payment.abandoned', 'app_order_show'],
+            PaymentFeedback::OutOfStock => ['error', 'flash.payment.out_of_stock', 'app_order_show'],
+            PaymentFeedback::TemporaryFailure => ['error', 'flash.payment.temporary_failure', 'app_fake_payment'],
+            PaymentFeedback::AbandonTemporaryFailure => ['error', 'flash.payment.abandon_temporary_failure', 'app_fake_payment'],
+            PaymentFeedback::AlreadyProcessed => ['info', 'flash.payment.already_processed', 'app_order_show'],
         };
-        $this->addFlash($type, $message);
+        $this->addFlash($type, $this->translator->trans($messageKey));
 
         return $this->redirectToRoute($route, ['id' => $orderId]);
     }
 
     private function notPayable(Order $order): Response
     {
-        $this->addFlash('info', 'Cette commande n\'est plus en attente de paiement.');
+        $this->addFlash('info', $this->translator->trans('flash.payment.not_pending'));
 
         return $this->redirectToRoute('app_order_show', ['id' => $order->getId()->toRfc4122()]);
     }

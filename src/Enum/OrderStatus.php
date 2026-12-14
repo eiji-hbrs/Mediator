@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Enum;
 
+use Symfony\Contracts\Translation\TranslatableInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Places du workflow « order_process ». Les valeurs correspondent exactement
  * aux noms de places déclarés dans la configuration du workflow.
  */
-enum OrderStatus: string
+enum OrderStatus: string implements TranslatableInterface
 {
     case Cart = 'cart';
     case PendingPayment = 'pending_payment';
@@ -17,6 +20,13 @@ enum OrderStatus: string
     case Cancelled = 'cancelled';
     case Refunded = 'refunded';
 
+    /** Libellé traduit dans la langue courante (clé « enum.order_status.<valeur> », ADR 0005 D14). */
+    public function trans(TranslatorInterface $translator, ?string $locale = null): string
+    {
+        return $translator->trans('enum.order_status.'.$this->value, [], null, $locale);
+    }
+
+    /** Libellé français : conservé pour le back-office, les validations de saisie admin et l'objet de l'email de contact. */
     public function label(): string
     {
         return match ($this) {

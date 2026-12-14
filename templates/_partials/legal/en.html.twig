@@ -1,0 +1,54 @@
+{#
+ « Demo » legal dialogs, English version (ADR 0004 D11, ADR 0005 D14: one partial per language, no HTML in the catalogues). Faithful translation of fr.html.twig. No company identity is invented: no company, BCE/VAT number,
+ address, telephone, publisher or host; prices include VAT with no VAT breakdown; the brands mentioned are not partners.
+#}
+{% embed '_partials/_legal_dialog.html.twig' with {id: 'mentions', eyebrow: 'site.demo_notice'|trans, title: 'Legal notice (demo)'} %}
+    {% block content %}
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">1. Nature of the site</h3>
+            <p class="mt-1">{{ site_name }} is an <strong>educational project</strong> ({{ 'site.demo_notice'|trans }}). It is not a real business: there is no company, seller or stock behind this site.</p>
+        </div>
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">2. Publisher and hosting</h3>
+            <p class="mt-1">This site was built as a learning exercise, with no commercial activity. No company, business or VAT number, address or telephone number is associated with this site.</p>
+        </div>
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">3. Brands and images</h3>
+            <p class="mt-1">Instrument brand names are quoted as catalogue examples; the brands are neither partners nor aware of this project. Model names and descriptions are fictitious.</p>
+        </div>
+    {% endblock %}
+{% endembed %}
+
+{% embed '_partials/_legal_dialog.html.twig' with {id: 'cgv', eyebrow: 'site.demo_notice'|trans, title: 'Terms of sale (demo)'} %}
+    {% block content %}
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">1. No real sales</h3>
+            <p class="mt-1">Orders placed on this site are fictitious: no instrument is shipped and no real payment is made. The payment page is a simulation.</p>
+        </div>
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">2. Prices</h3>
+            <p class="mt-1">Prices are in euros, including all taxes (VAT). VAT is not itemised.</p>
+        </div>
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">3. Simulated delivery</h3>
+            <p class="mt-1">A flat-rate delivery fee of <strong>{{ shipping_flat_fee_in_cents|price }}</strong> per order is applied, for the countries offered at checkout: Belgium, France, Luxembourg, the Netherlands and Spain.</p>
+        </div>
+    {% endblock %}
+{% endembed %}
+
+{% embed '_partials/_legal_dialog.html.twig' with {id: 'donnees', eyebrow: 'site.demo_notice'|trans, title: 'Personal data (demo)'} %}
+    {% block content %}
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">1. Data you enter</h3>
+            <p class="mt-1">Only the information you enter is stored: your account data (name, email address, hashed password), your fictitious orders and delivery addresses, and the messages sent through the contact form.</p>
+        </div>
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">2. Use</h3>
+            <p class="mt-1">This data is used only to run the demonstration. It is neither sold nor passed on to third parties. Please use fictitious data wherever possible.</p>
+        </div>
+        <div>
+            <h3 class="font-title text-title-md text-light-on-surface">3. Erasure</h3>
+            <p class="mt-1">Your data can be erased at any time, on simple request to the project team.</p>
+        </div>
+    {% endblock %}
+{% endembed %}

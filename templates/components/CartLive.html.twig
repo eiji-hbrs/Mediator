@@ -10,7 +10,7 @@
     {% if lines is empty %}
         <div class="bg-light-surface border border-light-outline-variant rounded-xl p-12 text-center flex flex-col items-center gap-4">
             <span class="material-symbols-outlined text-[40px] text-light-outline" aria-hidden="true">shopping_bag</span>
-            <p class="empty font-body text-body-lg text-light-on-surface-variant">Votre panier est vide. <a class="text-light-primary hover:underline" href="{{ path('app_catalog') }}">Découvrir le catalogue</a></p>
+            <p class="empty font-body text-body-lg text-light-on-surface-variant">{{ 'cart.empty'|trans }} <a class="text-light-primary hover:underline" href="{{ path('app_catalog') }}">{{ 'catalog.discover'|trans }}</a></p>
         </div>
     {% else %}
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -18,11 +18,11 @@
                 <table class="cart-table w-full text-left font-body text-body-md">
                     <thead class="bg-light-surface-container-low text-light-on-surface-variant font-label text-label-md">
                         <tr>
-                            <th scope="col" class="px-4 py-3">Produit</th>
-                            <th scope="col" class="px-4 py-3">Prix unitaire</th>
-                            <th scope="col" class="px-4 py-3">Quantité</th>
-                            <th scope="col" class="px-4 py-3">Total</th>
-                            <th scope="col" class="px-4 py-3"><span class="visually-hidden sr-only">Actions</span></th>
+                            <th scope="col" class="px-4 py-3">{{ 'table.product'|trans }}</th>
+                            <th scope="col" class="px-4 py-3">{{ 'table.unit_price'|trans }}</th>
+                            <th scope="col" class="px-4 py-3">{{ 'table.quantity'|trans }}</th>
+                            <th scope="col" class="px-4 py-3">{{ 'table.total'|trans }}</th>
+                            <th scope="col" class="px-4 py-3"><span class="visually-hidden sr-only">{{ 'table.actions'|trans }}</span></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-light-outline-variant">
@@ -34,7 +34,7 @@
                                         {% if line.product.imageFilename %}
                                             <img class="cart-thumb w-16 h-16 shrink-0 rounded-sm object-cover border border-light-outline-variant" src="{{ line.product.imageFilename|imagine_filter('product_thumb') }}" alt="{{ line.product.name }}" width="64" height="64">
                                         {% else %}
-                                            <div class="cart-thumb w-16 h-16 shrink-0 rounded-sm flex items-center justify-center bg-light-surface-container text-light-on-surface-variant text-2xl border border-light-outline-variant" role="img" aria-label="Aucune image pour {{ line.product.name }}"><span aria-hidden="true">♪</span></div>
+                                            <div class="cart-thumb w-16 h-16 shrink-0 rounded-sm flex items-center justify-center bg-light-surface-container text-light-on-surface-variant text-2xl border border-light-outline-variant" role="img" aria-label="{{ 'product.no_image'|trans({name: line.product.name}) }}"><span aria-hidden="true">♪</span></div>
                                         {% endif %}
                                         <div class="min-w-0">
                                             <a class="block font-title text-title-md text-light-on-surface hover:text-light-primary" href="{{ path('app_product_show', {id: id, slug: line.product.slug}) }}">{{ line.product.name }}</a>
@@ -45,20 +45,20 @@
                                 <td class="px-4 py-4 align-middle tabular-nums whitespace-nowrap">{{ line.product.priceInCents|price }}</td>
                                 <td class="px-4 py-4 align-middle">
                                     <div class="qty inline-flex items-center gap-2">
-                                        <button type="button" class="btn btn-small {{ btn_round }}" aria-label="Diminuer la quantité de {{ line.product.name }}"
+                                        <button type="button" class="btn btn-small {{ btn_round }}" aria-label="{{ 'cart.line.decrease'|trans({name: line.product.name}) }}"
                                                 data-action="live#action" data-live-action-param="decrement" data-live-id-param="{{ id }}"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">remove</span></button>
                                         <input type="number" inputmode="numeric" min="1" max="{{ line.maxQuantity }}" value="{{ line.quantity }}"
-                                               aria-label="Quantité de {{ line.product.name }}" data-model="on(change)|quantities[{{ id }}]"
+                                               aria-label="{{ 'cart.line.quantity_of'|trans({name: line.product.name}) }}" data-model="on(change)|quantities[{{ id }}]"
                                                class="w-16 px-2 py-1.5 text-center rounded-sm bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                                        <button type="button" class="btn btn-small {{ btn_round }}" aria-label="Augmenter la quantité de {{ line.product.name }}"
+                                        <button type="button" class="btn btn-small {{ btn_round }}" aria-label="{{ 'cart.line.increase'|trans({name: line.product.name}) }}"
                                                 data-action="live#action" data-live-action-param="increment" data-live-id-param="{{ id }}"
                                                 {% if line.quantity >= line.maxQuantity %}disabled{% endif %}><span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span></button>
                                     </div>
                                 </td>
                                 <td class="px-4 py-4 align-middle tabular-nums whitespace-nowrap font-title text-title-md">{{ line.totalInCents|price }}</td>
                                 <td class="px-4 py-4 align-middle text-right">
-                                    <button type="button" class="btn btn-small btn-link inline-flex items-center gap-1 text-light-on-surface-variant hover:text-light-error font-label text-label-md" aria-label="Retirer {{ line.product.name }} du panier"
-                                            data-action="live#action" data-live-action-param="remove" data-live-id-param="{{ id }}"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>Retirer</button>
+                                    <button type="button" class="btn btn-small btn-link inline-flex items-center gap-1 text-light-on-surface-variant hover:text-light-error font-label text-label-md" aria-label="{{ 'cart.line.remove_aria'|trans({name: line.product.name}) }}"
+                                            data-action="live#action" data-live-action-param="remove" data-live-id-param="{{ id }}"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>{{ 'cart.line.remove'|trans }}</button>
                                 </td>
                             </tr>
                         {% endfor %}
@@ -66,25 +66,25 @@
                 </table>
             </div>
 
-            <aside class="cart-summary lg:col-span-4 bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-6" aria-label="Récapitulatif du panier">
-                <h2 class="font-title text-headline-md text-light-on-surface border-b border-light-outline-variant pb-4">Récapitulatif</h2>
+            <aside class="cart-summary lg:col-span-4 bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-6" aria-label="{{ 'cart.summary.aria'|trans }}">
+                <h2 class="font-title text-headline-md text-light-on-surface border-b border-light-outline-variant pb-4">{{ 'summary.title'|trans }}</h2>
                 <div class="flex flex-col gap-3 font-body text-body-md">
                     <p class="cart-subtotal flex items-center justify-between text-light-on-surface-variant">
-                        <span>Sous-total ({{ this.itemCount }} article{{ this.itemCount > 1 ? 's' : '' }})</span>
+                        <span>{{ 'cart.summary.subtotal_items'|trans({count: this.itemCount}) }}</span>
                         <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">{{ this.subtotalInCents|price }}</strong>
                     </p>
                     <p class="cart-shipping flex items-center justify-between text-light-on-surface-variant">
-                        <span>Livraison</span>
+                        <span>{{ 'summary.shipping'|trans }}</span>
                         <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">{{ this.shippingInCents|price }}</strong>
                     </p>
                     <p class="cart-total pt-3 border-t border-light-outline-variant flex items-baseline justify-between">
-                        <span class="font-title text-title-lg text-light-on-surface">Total <span class="muted font-body text-label-md text-light-on-surface-variant">TTC</span></span>
+                        <span class="font-title text-title-lg text-light-on-surface">{{ 'summary.total'|trans }} <span class="muted font-body text-label-md text-light-on-surface-variant">{{ 'common.tax_included'|trans }}</span></span>
                         <strong class="font-headline text-headline-lg tabular-nums text-light-primary">{{ this.totalInCents|price }}</strong>
                     </p>
                 </div>
                 <div class="flex flex-col gap-3">
-                    <a class="btn {{ btn_primary }}" href="{{ path('app_checkout') }}">Passer commande <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span></a>
-                    <button type="button" class="btn btn-link self-center font-label text-label-md text-light-on-surface-variant hover:text-light-error underline" data-action="live#action" data-live-action-param="clear">Vider le panier</button>
+                    <a class="btn {{ btn_primary }}" href="{{ path('app_checkout') }}">{{ 'cart.checkout'|trans }} <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span></a>
+                    <button type="button" class="btn btn-link self-center font-label text-label-md text-light-on-surface-variant hover:text-light-error underline" data-action="live#action" data-live-action-param="clear">{{ 'cart.clear'|trans }}</button>
                 </div>
             </aside>
         </div>

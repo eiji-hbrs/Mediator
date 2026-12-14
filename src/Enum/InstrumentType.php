@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Enum;
 
+use Symfony\Contracts\Translation\TranslatableInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Sous-type d'instrument (ADR 0002). Chaque famille de guitare n'a qu'un seul cas,
  * de même valeur que la famille : le type est donc toujours renseigné.
  * Stocké en VARCHAR(30) : ajouter un cas ne nécessite pas de migration.
  */
-enum InstrumentType: string
+enum InstrumentType: string implements TranslatableInterface
 {
     case Lyre4Cordes = 'lyre_4_cordes';
     case Lyre7Cordes = 'lyre_7_cordes';
@@ -28,6 +31,13 @@ enum InstrumentType: string
     case HarpeCeltique = 'harpe_celtique';
     case HarpeChromatique = 'harpe_chromatique';
 
+    /** Libellé traduit dans la langue courante (clé « enum.instrument_type.<valeur> », ADR 0005 D14). */
+    public function trans(TranslatorInterface $translator, ?string $locale = null): string
+    {
+        return $translator->trans('enum.instrument_type.'.$this->value, [], null, $locale);
+    }
+
+    /** Libellé français : conservé pour le back-office, les validations de saisie admin et l'objet de l'email de contact. */
     public function label(): string
     {
         return match ($this) {

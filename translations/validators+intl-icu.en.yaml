@@ -1,0 +1,75 @@
+# Validation constraint messages of the site (ADR 0005 D14); the validator translates the "validators" domain.
+# Validator parameters ({{ limit }}) are read in ICU as {limit}. Symfony's default messages
+# (NotBlank, Length…) are still provided by the component in fr, en and es.
+
+checkout:
+  full_name:
+    required: "Please enter the recipient's name."
+  street:
+    required: "Please enter the street and number."
+  postal_code:
+    required: "Please enter the postcode."
+  city:
+    required: "Please enter the town or city."
+  country:
+    unsupported: "We do not deliver to this country."
+
+contact:
+  first_name:
+    required: "Please enter your first name."
+  last_name:
+    required: "Please enter your last name."
+  control_characters: "This field contains characters that are not allowed."
+  email:
+    required: "Please enter your email."
+    invalid: "This email is not valid."
+  phone:
+    invalid: "The telephone number may only contain digits, spaces and + ( ) . -"
+  subject:
+    required: "Please choose a subject."
+  message:
+    required: "Please enter your message."
+    too_short: "Your message must contain at least {limit} characters."
+    too_long: "Your message cannot exceed {limit, number, ::group-off} characters."
+  consent:
+    required: "You must agree to the processing of your data in order to send this message."
+
+registration:
+  first_name:
+    required: "Please enter your first name."
+  last_name:
+    required: "Please enter your last name."
+  email:
+    required: "Please enter your email."
+    invalid: "This email is not valid."
+    already_used: "An account already exists with this email."
+  password:
+    required: "Please choose a password."
+    too_short: "The password must contain at least {limit} characters."
+    compromised: "This password has appeared in a data breach: please choose another one."
+    mismatch: "The two passwords do not match."
+
+# Back office (administration input, displayed in French: EasyAdmin remains monolingual): messages of Product,
+# ProductImage and ProductImageFile, still keyed so that the "validators" domain is complete.
+product:
+  reference:
+    unique: "This reference is already used by another product."
+    format: "The reference may only contain letters, digits and hyphens (e.g. MED-LYR-007)."
+  price:
+    max: "The price cannot exceed €99,990."
+  stock:
+    max: "The stock cannot exceed 100,000 units."
+  gallery:
+    max: "A product page accepts at most {limit} gallery images."
+  highlights:
+    max: "At most {limit} highlights."
+  specifications:
+    max: "At most {limit} specifications."
+  type_family_mismatch: "The type “{type}” does not belong to the family “{famille}”."
+
+product_image:
+  file_required: "Please choose an image."
+  width_max: "The image is too wide ({width, number, ::group-off} px). Maximum: {max_width, number, ::group-off} px."
+  height_max: "The image is too tall ({height, number, ::group-off} px). Maximum: {max_height, number, ::group-off} px."
+  pixels_max: "The image contains too many pixels ({pixels, number, ::group-off}). Maximum: {max_pixels, number, ::group-off} pixels."
+  corrupted: "The image file is corrupted or unreadable."

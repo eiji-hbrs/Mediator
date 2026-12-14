@@ -1,10 +1,10 @@
 {#
  Gabarit commun des emails (ADR 0004 D15) : styles en ligne (les clients de messagerie ignorent les feuilles de style),
  polices système, palette du design, logo intégré via l'espace de noms Twig « images ».
- Blocs : `titre` (titre du message), `contenu` (corps). Variable `email` fournie par TemplatedEmail.
+ Blocs : `titre` (titre du message), `contenu` (corps). Variable `email` fournie par TemplatedEmail ; variable facultative `locale` (attribut `lang`, repli `fr`).
 #}
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ locale|default('fr') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -27,7 +27,7 @@
                     </tr>
                     <tr>
                         <td style="padding:16px 24px;background-color:#F5EBF1;border-top:1px solid #D8C8D4;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#4E444D;">
-                            {{ site_name }} — {{ demo_notice }}
+                            {{ site_name }} — {{ 'site.demo_notice'|trans }}
                         </td>
                     </tr>
                 </table>

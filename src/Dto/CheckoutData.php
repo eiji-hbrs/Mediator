@@ -16,26 +16,26 @@ final class CheckoutData
     /** Pays desservis (codes ISO 3166-1 alpha-2) : Belgique, France, Luxembourg, Pays-Bas, Espagne. */
     public const COUNTRIES = ['BE', 'FR', 'LU', 'NL', 'ES'];
 
-    #[Assert\NotBlank(message: 'Veuillez saisir le nom du destinataire.')]
+    #[Assert\NotBlank(message: 'checkout.full_name.required')]
     #[Assert\Length(max: 150)]
     public ?string $fullName = null;
 
-    #[Assert\NotBlank(message: 'Veuillez saisir la rue et le numéro.')]
+    #[Assert\NotBlank(message: 'checkout.street.required')]
     #[Assert\Length(max: 255)]
     public ?string $street = null;
 
     #[Assert\Length(max: 255)]
     public ?string $streetComplement = null;
 
-    #[Assert\NotBlank(message: 'Veuillez saisir le code postal.')]
+    #[Assert\NotBlank(message: 'checkout.postal_code.required')]
     #[Assert\Length(max: 20)]
     public ?string $postalCode = null;
 
-    #[Assert\NotBlank(message: 'Veuillez saisir la ville.')]
+    #[Assert\NotBlank(message: 'checkout.city.required')]
     #[Assert\Length(max: 100)]
     public ?string $city = null;
 
-    #[Assert\Choice(choices: self::COUNTRIES, message: 'Nous ne livrons pas dans ce pays.')]
+    #[Assert\Choice(choices: self::COUNTRIES, message: 'checkout.country.unsupported')]
     public ?string $countryCode = 'FR';
 
     /** Empreinte du panier affiché au récapitulatif (voir CartService::fingerprint()). */

@@ -85,9 +85,9 @@
 {% block password_widget -%}
     {%- set type = type|default('password') -%}
     {%- set attr = attr|merge({'data-password-toggle-target': 'input', class: ((attr.class|default('')) ~ ' pr-12')|trim}) -%}
-    <div class="relative flex items-center" data-controller="password-toggle">
+    <div class="relative flex items-center" data-controller="password-toggle" data-password-toggle-show-label-value="{{ 'auth.password_show'|trans }}" data-password-toggle-hide-label-value="{{ 'auth.password_hide'|trans }}">
         {{- block('form_widget_simple') -}}
-        <button type="button" data-password-toggle-target="button" data-action="password-toggle#toggle" aria-pressed="false" aria-label="Afficher le mot de passe" class="absolute right-3 text-light-on-surface-variant hover:text-light-primary">
+        <button type="button" data-password-toggle-target="button" data-action="password-toggle#toggle" aria-pressed="false" aria-label="{{ 'auth.password_show'|trans }}" class="absolute right-3 text-light-on-surface-variant hover:text-light-primary">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true" data-password-toggle-target="icon">visibility</span>
         </button>
     </div>

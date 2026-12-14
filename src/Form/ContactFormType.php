@@ -21,20 +21,20 @@ final class ContactFormType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
-            ->add('firstName', TextType::class, ['label' => 'Prénom', 'empty_data' => '', 'attr' => ['autocomplete' => 'given-name', 'maxlength' => 100]])
-            ->add('lastName', TextType::class, ['label' => 'Nom', 'empty_data' => '', 'attr' => ['autocomplete' => 'family-name', 'maxlength' => 100]])
-            ->add('email', EmailType::class, ['label' => 'Adresse email', 'empty_data' => '', 'attr' => ['autocomplete' => 'email', 'maxlength' => 180]])
-            ->add('phone', TelType::class, ['label' => 'Téléphone', 'required' => false, 'attr' => ['autocomplete' => 'tel', 'maxlength' => 30]])
+            ->add('firstName', TextType::class, ['label' => 'form.contact.first_name', 'empty_data' => '', 'attr' => ['autocomplete' => 'given-name', 'maxlength' => 100]])
+            ->add('lastName', TextType::class, ['label' => 'form.contact.last_name', 'empty_data' => '', 'attr' => ['autocomplete' => 'family-name', 'maxlength' => 100]])
+            ->add('email', EmailType::class, ['label' => 'form.contact.email', 'empty_data' => '', 'attr' => ['autocomplete' => 'email', 'maxlength' => 180]])
+            ->add('phone', TelType::class, ['label' => 'form.contact.phone', 'required' => false, 'attr' => ['autocomplete' => 'tel', 'maxlength' => 30]])
             ->add('subject', EnumType::class, [
-                'label' => 'Objet de votre demande',
+                'label' => 'form.contact.subject',
                 'class' => ContactSubject::class,
-                'choice_label' => static fn (ContactSubject $s): string => $s->label(),
-                'placeholder' => 'Choisir un objet',
+                // Libellés d'enum traduisibles (ContactSubject implémente TranslatableInterface) : EnumType les traduit lui-même.
+                'placeholder' => 'form.contact.subject_placeholder',
             ])
-            ->add('message', TextareaType::class, ['label' => 'Message', 'empty_data' => '', 'attr' => ['rows' => 6, 'maxlength' => 3000]])
-            ->add('consent', CheckboxType::class, ['label' => 'J\'accepte que mes données soient utilisées uniquement pour répondre à ma demande.', 'required' => false])
+            ->add('message', TextareaType::class, ['label' => 'form.contact.message', 'empty_data' => '', 'attr' => ['rows' => 6, 'maxlength' => 3000]])
+            ->add('consent', CheckboxType::class, ['label' => 'form.contact.consent', 'required' => false])
             // Piège anti-robot : champ non mappé, masqué visuellement ; un humain ne le remplit jamais.
-            ->add('website', TextType::class, ['mapped' => false, 'required' => false, 'label' => 'Ne pas remplir ce champ', 'attr' => ['tabindex' => -1, 'autocomplete' => 'off']]);
+            ->add('website', TextType::class, ['mapped' => false, 'required' => false, 'label' => 'form.contact.trap', 'attr' => ['tabindex' => -1, 'autocomplete' => 'off']]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void
