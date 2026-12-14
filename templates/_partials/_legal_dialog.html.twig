@@ -6,7 +6,7 @@
                 <p class="font-label text-label-sm uppercase tracking-widest text-light-primary">{{ eyebrow }}</p>
                 <h2 id="dialog-{{ id }}-titre" class="font-headline text-headline-md text-light-on-surface mt-1">{{ title }}</h2>
             </div>
-            <button type="button" data-action="dialog#close" aria-label="Fermer" class="w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-primary-container hover:text-light-on-primary-container transition-colors">
+            <button type="button" data-action="dialog#close" aria-label="{{ 'legal.close'|trans }}" class="w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-primary-container hover:text-light-on-primary-container transition-colors">
                 <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
             </button>
         </div>
@@ -14,7 +14,7 @@
             {% block content %}{% endblock %}
         </div>
         <div class="mt-6 pt-4 border-t border-light-outline-variant flex justify-end">
-            <button type="button" data-action="dialog#close" class="px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90 transition-opacity">Fermer</button>
+            <button type="button" data-action="dialog#close" class="px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90 transition-opacity">{{ 'legal.close'|trans }}</button>
         </div>
     </div>
 </dialog>

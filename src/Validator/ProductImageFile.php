@@ -25,10 +25,10 @@ final class ProductImageFile extends Compound
                 maxHeight: 4000,
                 maxPixels: 16_000_000,
                 detectCorrupted: true,
-                maxWidthMessage: 'La largeur de l\'image est trop grande ({{ width }} px). Maximum : {{ max_width }} px.',
-                maxHeightMessage: 'La hauteur de l\'image est trop grande ({{ height }} px). Maximum : {{ max_height }} px.',
-                maxPixelsMessage: 'L\'image contient trop de pixels ({{ pixels }}). Maximum : {{ max_pixels }} pixels.',
-                corruptedMessage: 'Le fichier image est corrompu ou illisible.',
+                maxWidthMessage: 'product_image.width_max',
+                maxHeightMessage: 'product_image.height_max',
+                maxPixelsMessage: 'product_image.pixels_max',
+                corruptedMessage: 'product_image.corrupted',
             ),
         ];
     }

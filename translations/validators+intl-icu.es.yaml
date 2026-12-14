@@ -1,0 +1,75 @@
+# Mensajes de las restricciones de validación del sitio (ADR 0005 D14); el validador traduce el dominio «validators».
+# Los parámetros del validador ({{ limit }}) se leen en ICU en la forma {limit}. Los mensajes por defecto de Symfony
+# (NotBlank, Length…) siguen siendo suministrados por el componente en fr, en y es.
+
+checkout:
+  full_name:
+    required: "Introduzca el nombre del destinatario."
+  street:
+    required: "Introduzca la calle y el número."
+  postal_code:
+    required: "Introduzca el código postal."
+  city:
+    required: "Introduzca la ciudad."
+  country:
+    unsupported: "No realizamos envíos a este país."
+
+contact:
+  first_name:
+    required: "Introduzca su nombre."
+  last_name:
+    required: "Introduzca sus apellidos."
+  control_characters: "Este campo contiene caracteres no permitidos."
+  email:
+    required: "Introduzca su correo electrónico."
+    invalid: "Este correo electrónico no es válido."
+  phone:
+    invalid: "El teléfono solo puede contener cifras, espacios y + ( ) . -"
+  subject:
+    required: "Elija un asunto."
+  message:
+    required: "Introduzca su mensaje."
+    too_short: "Su mensaje debe contener al menos {limit} caracteres."
+    too_long: "Su mensaje no puede superar los {limit, number, ::group-off} caracteres."
+  consent:
+    required: "Debe aceptar el tratamiento de sus datos para enviar este mensaje."
+
+registration:
+  first_name:
+    required: "Introduzca su nombre."
+  last_name:
+    required: "Introduzca sus apellidos."
+  email:
+    required: "Introduzca su correo electrónico."
+    invalid: "Este correo electrónico no es válido."
+    already_used: "Ya existe una cuenta con este correo electrónico."
+  password:
+    required: "Elija una contraseña."
+    too_short: "La contraseña debe contener al menos {limit} caracteres."
+    compromised: "Esta contraseña ha aparecido en una filtración de datos: elija otra."
+    mismatch: "Las dos contraseñas no coinciden."
+
+# Back-office (entrada de administración, mostrada en francés: EasyAdmin sigue siendo monolingüe): mensajes de Product,
+# ProductImage y ProductImageFile, igualmente con claves para que el dominio «validators» esté completo.
+product:
+  reference:
+    unique: "Esta referencia ya la utiliza otro producto."
+    format: "La referencia solo puede contener letras, cifras y guiones (p. ej. MED-LYR-007)."
+  price:
+    max: "El precio no puede superar los 99 990 €."
+  stock:
+    max: "El stock no puede superar las 100 000 unidades."
+  gallery:
+    max: "Una ficha admite como máximo {limit} imágenes de galería."
+  highlights:
+    max: "Como máximo {limit} puntos destacados."
+  specifications:
+    max: "Como máximo {limit} características."
+  type_family_mismatch: "El tipo «{type}» no pertenece a la familia «{famille}»."
+
+product_image:
+  file_required: "Elija una imagen."
+  width_max: "La anchura de la imagen es demasiado grande ({width, number, ::group-off} px). Máximo: {max_width, number, ::group-off} px."
+  height_max: "La altura de la imagen es demasiado grande ({height, number, ::group-off} px). Máximo: {max_height, number, ::group-off} px."
+  pixels_max: "La imagen contiene demasiados píxeles ({pixels, number, ::group-off}). Máximo: {max_pixels, number, ::group-off} píxeles."
+  corrupted: "El archivo de imagen está dañado o es ilegible."

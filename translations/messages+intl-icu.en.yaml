@@ -1,0 +1,344 @@
+# English catalogue of the interface (ADR 0005 D14): same keys as the French catalogue, which is the source of truth.
+# ICU (MessageFormat) format: named parameters {name}, plurals {count, plural, one {…} other {…}}.
+# Register: polite and understated, in the tone of a high-end instrument shop.
+
+site:
+  demo_notice: "Demonstration project — TP-WEB2026"
+
+common:
+  tax_included: "incl. VAT"
+  shipping_address: "Shipping address"
+
+base:
+  default_title: "Plucked string instruments"
+  skip_to_content: "Skip to content"
+
+language_switcher:
+  label: "Site language"
+
+header:
+  home_aria: "{site} — home"
+  nav:
+    main_aria: "Main navigation"
+    home: "Home"
+    instruments: "Instruments"
+    brands: "Makers"
+    contact: "Contact"
+  account:
+    title: "Account"
+    hello: "Hello {name}"
+    orders: "My orders"
+    admin: "Administration"
+    logout: "Log out"
+    login: "Log in"
+    register: "Sign up"
+  menu:
+    label: "Menu"
+    my_account: "My account ({name})"
+
+footer:
+  tagline: "Lyres, ukuleles, lutes, guitars and harps: a shop for plucked string instruments."
+  nav:
+    aria: "Footer"
+    title: "Navigation"
+    cart: "Cart"
+    my_account: "My account"
+  info:
+    title: "Information"
+  legal:
+    mentions: "Legal notice (demo)"
+    cgv: "Terms of sale (demo)"
+    data: "Personal data (demo)"
+  no_real_payment: "No real payment is made."
+
+legal:
+  close: "Close"
+
+home:
+  title: "Home — plucked string instruments"
+  h1: "{site} — a shop for plucked string instruments"
+  eyebrow: "A shop for plucked string instruments"
+  quote: "“The beautiful thing about learning is nobody can take it away from you.”"
+  intro: "Lyres, ukuleles, lutes, guitars and harps: browse the {site} catalogue, a demonstration shop devoted to plucked string instruments."
+  cta:
+    explore: "Explore the instruments"
+    brands: "Discover the makers"
+  hero_alt: "A walnut harp and a rosette lute standing on a white plinth in front of a pale pink wall"
+  categories:
+    eyebrow: "Catalogue by family"
+    title: "Our instrument categories"
+  houses:
+    eyebrow: "Instrument makers"
+    title: "The makers in our catalogue"
+    intro: "A glimpse of the brands whose instruments are currently in the catalogue."
+    cta: "See all makers"
+
+catalog:
+  eyebrow: "Full catalogue"
+  h1: "All our instruments"
+  intro: "Explore our five families of plucked string instruments."
+  filter:
+    group_aria: "Filter by family"
+    all: "All families"
+    label: "Family:"
+  count: "{count, plural, one {# instrument} other {# instruments}}"
+  empty: "No instruments are available at the moment."
+  group_empty: "No instruments in this family at the moment."
+  discover: "Discover the catalogue"
+
+product:
+  no_image: "No image for {name}"
+  out_of_stock: "Out of stock"
+  title: "{name} — {brand}"
+  breadcrumb:
+    aria: "Breadcrumb"
+  gallery:
+    group_aria: "Views of the instrument"
+    view_alt: "{name} — view {number}"
+    show_view: "Show view {number}"
+  reference: "Ref. {reference}"
+  origin: "Origin: {origin}"
+  in_stock: "In stock ({count, plural, one {# available} other {# available}})"
+  specifications: "Specifications"
+  delivery:
+    title: "Delivery and payment"
+    shipping: "Flat-rate delivery: {fee} incl. VAT per order."
+    countries: "Delivery countries: {countries}."
+    payment: "Demonstration payment: {notice}. No real charge is made."
+  related:
+    title: "Similar instruments"
+    see_family: "See the whole family"
+
+brand:
+  eyebrow: "All families"
+  h1: "All our makers"
+  intro: "The brands whose instruments appear in the catalogue, sorted by family."
+  empty: "No makers at the moment."
+
+table:
+  product: "Product"
+  unit_price: "Unit price"
+  quantity: "Quantity"
+  total: "Total"
+  actions: "Actions"
+  reference: "Reference"
+  date: "Date"
+  status: "Status"
+
+summary:
+  title: "Summary"
+  subtotal: "Subtotal"
+  shipping: "Delivery"
+  total: "Total"
+
+cart:
+  title: "Cart"
+  eyebrow: "Your selection"
+  h1: "Your cart"
+  continue: "Keep browsing"
+  empty: "Your cart is empty."
+  counter_aria: "Cart, {count, plural, one {# item} other {# items}}"
+  add:
+    unavailable: "This product is not currently available for purchase."
+    button: "Add to cart"
+  line:
+    decrease: "Decrease the quantity of {name}"
+    quantity_of: "Quantity of {name}"
+    increase: "Increase the quantity of {name}"
+    remove_aria: "Remove {name} from the cart"
+    remove: "Remove"
+  summary:
+    aria: "Cart summary"
+    subtotal_items: "Subtotal ({count, plural, one {# item} other {# items}})"
+  checkout: "Proceed to checkout"
+  clear: "Empty the cart"
+  message:
+    added_capped: "Added to the cart. Quantity limited to {quantity} (available stock or per-line maximum)."
+    added: "Added to the cart ({quantity} in your cart)."
+    capped: "Quantity limited to {quantity} (available stock or per-line maximum)."
+
+checkout:
+  title: "Order checkout"
+  eyebrow: "Last step before payment"
+  h1: "Confirm my order"
+  submit: "Place the order"
+  payment_next: "Payment takes place at the next step."
+  edit_cart: "Edit the cart"
+
+payment:
+  title: "Payment for order {reference}"
+  eyebrow: "Mock payment gateway"
+  h1: "Secure payment"
+  simulation: "(simulation)"
+  intro: "This page imitates a payment gateway: no card is requested and no amount is charged."
+  order: "Order"
+  amount_due: "Amount due"
+  simulate:
+    success: "Simulate success"
+    failure: "Simulate failure / insufficient funds"
+    abandon: "Simulate abandonment"
+  back_to_order: "Back to my order"
+
+contact:
+  eyebrow: "Correspondence and advice"
+  h1: "Contact us"
+  intro: "A question about an instrument or an order? Write to us using the form below."
+  submit: "Send the message"
+  aside:
+    title: "Demonstration site"
+    privacy: "Nobody reads your message: it is sent to a test mailbox (Mailpit) and is kept nowhere else. No acknowledgement of receipt is sent to you."
+
+account:
+  title: "My account"
+  eyebrow: "Customer area"
+  info:
+    title: "My details"
+    name: "Name"
+    email: "Email"
+  orders:
+    intro: "Follow the progress of your orders and resume a pending payment."
+
+order:
+  empty: "You have not placed any orders yet."
+  back_to_account: "Back to my account"
+  title: "Order {reference}"
+  placed_on: "Placed on {date} — status:"
+  pending_notice: "This order is awaiting payment."
+  pay: "Pay for my order"
+  back_to_orders: "Back to my orders"
+
+auth:
+  eyebrow: "{site} customer area"
+  email: "Email"
+  password: "Password"
+  password_show: "Show password"
+  password_hide: "Hide password"
+  login:
+    intro: "Follow your orders and access your personal area."
+    forgot: "Forgot your password?"
+    submit: "Log in"
+    no_account: "No account yet?"
+    create: "Create an account"
+  register:
+    submit: "Sign up"
+    already: "Already registered?"
+
+form:
+  checkout:
+    full_name: "Recipient's name"
+    street: "Street and number"
+    street_complement: "Address line 2 (optional)"
+    postal_code: "Postcode"
+    city: "Town or city"
+    country: "Country"
+  contact:
+    first_name: "First name"
+    last_name: "Last name"
+    email: "Email address"
+    phone: "Telephone"
+    subject: "Subject of your enquiry"
+    subject_placeholder: "Choose a subject"
+    message: "Message"
+    consent: "I agree that my data may be used solely to reply to my enquiry."
+    trap: "Leave this field empty"
+  registration:
+    first_name: "First name"
+    last_name: "Last name"
+    email: "Email"
+    password: "Password (minimum 12 characters)"
+    password_confirm: "Confirm the password"
+
+flash:
+  register:
+    welcome: "Your account has been created. Welcome!"
+  checkout:
+    cart_empty: "Your cart is empty."
+    order_saved: "Your order has been recorded."
+  contact:
+    sent: "Your message has been sent."
+  payment:
+    not_pending: "This order is no longer awaiting payment."
+    paid: "Payment accepted: your order is confirmed. A confirmation email has been sent to you."
+    declined: "Payment declined: insufficient funds. You may try again."
+    abandoned: "Payment abandoned: your order has been cancelled."
+    out_of_stock: "An item is no longer available in sufficient quantity: your order has been cancelled and nothing has been charged."
+    temporary_failure: "The payment could not be completed, please try again. Nothing has been charged."
+    abandon_temporary_failure: "The abandonment could not be recorded, please try again. Nothing has been charged."
+    already_processed: "This order has already been processed."
+
+error:
+  registration:
+    rate_limited: "Too many sign-up attempts. Please try again later."
+  contact:
+    rate_limited: "Too many messages sent. Please try again later."
+  cart:
+    product_unavailable: "This product is no longer available."
+    product_unavailable_named: "“{product}” is no longer available."
+  order:
+    cart_empty: "Your cart is empty."
+    cart_changed: "Your cart has changed since the summary was displayed (price, availability or quantities). Please review it before confirming."
+    insufficient_stock: "“{product}” is no longer available in sufficient quantity."
+    max_total: "The amount of an order cannot exceed €{max, number}. Please reduce the quantities or place several orders."
+  stock:
+    not_in_catalog: "“{product}” is no longer in the catalogue."
+    insufficient: "“{product}” is no longer available (insufficient stock or withdrawn from sale)."
+
+enum:
+  instrument_family:
+    lyre: "Lyre"
+    ukulele: "Ukulele"
+    luth: "Lute"
+    guitare_classique: "Classical guitar"
+    guitare_electrique: "Electric guitar"
+    basse: "Bass guitar"
+    harpe: "Harp"
+  instrument_group:
+    lyre: "Lyres"
+    ukulele: "Ukuleles"
+    luth: "Lutes"
+    guitare: "Guitars"
+    harpe: "Harps"
+  instrument_group_tagline:
+    lyre: "4, 7 and 8 strings"
+    ukulele: "From soprano to baritone"
+    luth: "Medieval, Renaissance and Baroque"
+    guitare: "Classical, electric and bass"
+    harpe: "Celtic, concert and chromatic"
+  instrument_group_image_alt:
+    lyre: "Seven-string lyre in light wood, resting on a transparent stand"
+    ukulele: "Concert ukulele in koa wood, seen in perspective"
+    luth: "Pear-shaped lute with a carved rosette"
+    guitare: "Classical guitar with a light soundboard and rosewood sides"
+    harpe: "Celtic harp in light maple with taut strings"
+  instrument_type:
+    lyre_4_cordes: "4-string lyre"
+    lyre_7_cordes: "7-string lyre"
+    lyre_8_cordes: "8-string lyre"
+    ukulele_soprano: "Soprano ukulele"
+    ukulele_concert: "Concert ukulele"
+    ukulele_tenor: "Tenor ukulele"
+    ukulele_baryton: "Baritone ukulele"
+    luth_medieval: "Medieval lute"
+    luth_renaissance: "Renaissance lute"
+    luth_baroque: "Baroque lute"
+    guitare_classique: "Classical guitar"
+    guitare_electrique: "Electric guitar"
+    basse: "Bass guitar"
+    harpe_classique: "Concert harp"
+    harpe_celtique: "Celtic harp"
+    harpe_chromatique: "Chromatic harp"
+  order_status:
+    cart: "Cart"
+    pending_payment: "Awaiting payment"
+    paid: "Paid"
+    shipped: "Shipped"
+    cancelled: "Cancelled"
+    refunded: "Refunded"
+  contact_subject:
+    conseil_lyre: "Advice: lyres"
+    conseil_ukulele: "Advice: ukuleles"
+    conseil_luth: "Advice: lutes"
+    conseil_guitare: "Advice: guitars"
+    conseil_harpe: "Advice: harps"
+    suivi_commande: "Order tracking"
+    autre: "Other enquiry"

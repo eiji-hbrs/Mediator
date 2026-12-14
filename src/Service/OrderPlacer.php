@@ -11,6 +11,8 @@ use App\Entity\User;
 use App\Exception\OrderPlacementException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Workflow\WorkflowInterface;
 
 /**
@@ -28,6 +30,12 @@ final class OrderPlacer
         private readonly int $shippingFlatFeeInCents,
         #[Autowire('%app.order_max_total_in_cents%')]
         private readonly int $maxTotalInCents,
+        private readonly RequestStack $requestStack,
+        /** @var list<string> */
+        #[Autowire('%kernel.enabled_locales%')]
+        private readonly array $enabledLocales,
+        #[Autowire('%kernel.default_locale%')]
+        private readonly string $defaultLocale,
     ) {
     }
 
@@ -40,25 +48,34 @@ final class OrderPlacer
     {
         $lines = $this->cart->getItems();
         if ([] === $lines) {
-            throw new OrderPlacementException('Votre panier est vide.');
+            throw new OrderPlacementException('Votre panier est vide.', new TranslatableMessage('error.order.cart_empty'));
         }
 
         if (!hash_equals($this->cart->fingerprint(), $cartFingerprint)) {
-            throw new OrderPlacementException('Votre panier a changé depuis l\'affichage du récapitulatif (prix, disponibilité ou quantités). Vérifiez-le avant de valider.');
+            throw new OrderPlacementException(
+                'Votre panier a changé depuis l\'affichage du récapitulatif (prix, disponibilité ou quantités). Vérifiez-le avant de valider.',
+                new TranslatableMessage('error.order.cart_changed'),
+            );
         }
 
         $order = $this->entityManager->wrapInTransaction(function () use ($customer, $address, $lines): Order {
-            $order = new Order($customer, $address, $this->shippingFlatFeeInCents);
+            $order = new Order($customer, $address, $this->shippingFlatFeeInCents, $this->orderLocale());
 
             foreach ($lines as $line) {
                 if (!$line->product->isPurchasable($line->quantity)) {
-                    throw new OrderPlacementException(\sprintf('« %s » n\'est plus disponible en quantité suffisante.', $line->product->getName()));
+                    throw new OrderPlacementException(
+                        \sprintf('« %s » n\'est plus disponible en quantité suffisante.', $line->product->getName()),
+                        new TranslatableMessage('error.order.insufficient_stock', ['product' => $line->product->getName()]),
+                    );
                 }
                 $order->addItem(OrderItem::fromProduct($order, $line->product, $line->quantity));
             }
 
             if ($order->getTotalInCents() > $this->maxTotalInCents) {
-                throw new OrderPlacementException(\sprintf('Le montant d\'une commande ne peut pas dépasser %s €. Réduisez les quantités ou passez plusieurs commandes.', number_format(intdiv($this->maxTotalInCents, 100), 0, ',', "\u{202F}")));
+                throw new OrderPlacementException(
+                    \sprintf('Le montant d\'une commande ne peut pas dépasser %s €. Réduisez les quantités ou passez plusieurs commandes.', number_format(intdiv($this->maxTotalInCents, 100), 0, ',', "\u{202F}")),
+                    new TranslatableMessage('error.order.max_total', ['max' => intdiv($this->maxTotalInCents, 100)]),
+                );
             }
 
             // Le statut ne change que par le workflow ; la garde exige au moins une ligne.
@@ -72,5 +89,13 @@ final class OrderPlacer
         $this->cart->clear();
 
         return $order;
+    }
+
+    /** Langue de la requête de checkout, limitée aux langues activées (repli sur la langue par défaut). */
+    private function orderLocale(): string
+    {
+        $locale = $this->requestStack->getCurrentRequest()?->getLocale();
+
+        return null !== $locale && \in_array($locale, $this->enabledLocales, true) ? $locale : $this->defaultLocale;
     }
 }

@@ -9,6 +9,7 @@ use App\Entity\Product;
 use App\Exception\InsufficientStockException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -66,7 +67,10 @@ final class StockManager
         foreach ($order->getItems() as $item) {
             $product = $item->getProduct();
             if (null === $product) {
-                throw new InsufficientStockException(\sprintf('« %s » n\'est plus au catalogue.', $item->getProductName()));
+                throw new InsufficientStockException(
+                    \sprintf('« %s » n\'est plus au catalogue.', $item->getProductName()),
+                    new TranslatableMessage('error.stock.not_in_catalog', ['product' => $item->getProductName()]),
+                );
             }
 
             $key = $product->getId()->toRfc4122();
@@ -86,7 +90,10 @@ final class StockManager
                 ->execute();
 
             if (0 === $affected) {
-                throw new InsufficientStockException(\sprintf('« %s » n\'est plus disponible (stock insuffisant ou produit retiré de la vente).', $line['name']));
+                throw new InsufficientStockException(
+                    \sprintf('« %s » n\'est plus disponible (stock insuffisant ou produit retiré de la vente).', $line['name']),
+                    new TranslatableMessage('error.stock.insufficient', ['product' => $line['name']]),
+                );
             }
         }
     }

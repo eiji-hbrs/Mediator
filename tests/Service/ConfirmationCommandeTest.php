@@ -15,6 +15,7 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
@@ -71,6 +72,7 @@ final class ConfirmationCommandeTest extends KernelTestCase
             self::getContainer()->get(OrderRepository::class),
             $mailer,
             $logger,
+            self::getContainer()->get(TranslatorInterface::class),
             'boutique@mediator.test',
         );
 

@@ -55,6 +55,10 @@ class Order
     #[ORM\Column(options: ['unsigned' => true])]
     private int $totalInCents = 0;
 
+    /** Langue de la commande (ADR 0005 D10) : figée à la création, sert au rendu des emails par le worker. */
+    #[ORM\Column(length: 5)]
+    private string $locale;
+
     #[ORM\Embedded(class: ShippingAddress::class, columnPrefix: 'shipping_')]
     #[Assert\Valid]
     private ShippingAddress $shippingAddress;
@@ -79,12 +83,16 @@ class Order
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $updatedAt;
 
-    public function __construct(User $customer, ShippingAddress $shippingAddress, int $shippingInCents = 0)
+    public function __construct(User $customer, ShippingAddress $shippingAddress, int $shippingInCents = 0, string $locale = 'fr')
     {
         if ($shippingInCents < 0) {
             throw new \InvalidArgumentException('Les frais de livraison ne peuvent pas être négatifs.');
         }
+        if (1 !== preg_match('/^[a-z]{2}$/', $locale)) {
+            throw new \InvalidArgumentException('La langue de la commande doit être un code de deux lettres minuscules.');
+        }
 
+        $this->locale = $locale;
         $this->shippingInCents = $shippingInCents;
         $this->totalInCents = $shippingInCents;
         $this->id = Uuid::v7();
@@ -121,6 +129,12 @@ class Order
     public function getCustomer(): User
     {
         return $this->customer;
+    }
+
+    /** Langue de la commande (lecture seule : écrite une fois, à la création). */
+    public function getLocale(): string
+    {
+        return $this->locale;
     }
 
     public function getCustomerEmail(): string

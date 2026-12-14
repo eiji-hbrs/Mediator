@@ -1,0 +1,17 @@
+# English catalogue of customer emails (ADR 0005 D14). The order language (Order::locale) arrives in lot 4.
+
+order_confirmation:
+  subject: "Confirmation of your order {reference}"
+  heading: "Thank you for your order, {name}"
+  intro: "Your payment has been received. Here is the summary of the order"
+  table:
+    item: "Item"
+    unit_price: "Unit price"
+    quantity: "Quantity"
+    total: "Total"
+  subtotal: "Subtotal: {amount}"
+  shipping: "Delivery: {amount}"
+  total: "Total paid: {amount} incl. VAT"
+  address: "Shipping address"
+  view_order: "View my order"
+  signature: "The {site} team"

@@ -1,10 +1,20 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ app.request.locale }}">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>{% block title %}Instruments à cordes pincées{% endblock %} | {{ site_name }}</title>
+        <title>{% block title %}{{ 'base.default_title'|trans }}{% endblock %} | {{ site_name }}</title>
         <link rel="icon" href="{{ asset('images/logo-mediator.png') }}" type="image/png">
+        {# Référencement (ADR 0005 D9) : canonique de la langue courante, alternatives par langue, x-default = français. #}
+        {% block alternates %}
+            {% if app.request.attributes.has('_route') and app.request.isMethodSafe %}
+            <link rel="canonical" href="{{ locale_url(app.request.locale, true) }}">
+            {% for code in enabled_locales() %}
+                <link rel="alternate" hreflang="{{ code }}" href="{{ locale_url(code, true) }}">
+            {% endfor %}
+            <link rel="alternate" hreflang="x-default" href="{{ locale_url('fr', true) }}">
+            {% endif %}
+        {% endblock %}
         {% block stylesheets %}{% endblock %}
 
         {% block javascripts %}
@@ -12,7 +22,7 @@
         {% endblock %}
     </head>
     <body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col">
-        <a class="skip-link sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-sm focus:bg-light-surface focus:px-4 focus:py-2 focus:text-light-primary" href="#contenu">Aller au contenu</a>
+        <a class="skip-link sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-sm focus:bg-light-surface focus:px-4 focus:py-2 focus:text-light-primary" href="#contenu">{{ 'base.skip_to_content'|trans }}</a>
 
         {{ include('_partials/header.html.twig') }}
 

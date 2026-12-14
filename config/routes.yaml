@@ -7,5 +7,17 @@
 # To list all registered routes, run the following command:
 #   bin/console debug:router
 
+# Routes du site : français sans préfixe, /en et /es en préfixe (ADR 0005 D1). Chemins non traduits.
 controllers:
-    resource: routing.controllers
+    resource: ../src/Controller/
+    type: attribute
+    exclude: '../src/Controller/Admin/'
+    prefix:
+        fr: ''
+        en: '/en'
+        es: '/es'
+
+# Back-office : reste en français, sans préfixe (ADR 0005 D2).
+admin_controllers:
+    resource: ../src/Controller/Admin/
+    type: attribute

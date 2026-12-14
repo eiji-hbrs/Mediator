@@ -1,0 +1,75 @@
+# Messages de contraintes de validation du site (ADR 0005 D14) ; le validateur traduit le domaine « validators ».
+# Paramètres du validateur ({{ limit }}) lus en ICU sous la forme {limit}. Les messages par défaut de Symfony
+# (NotBlank, Length…) restent fournis par le composant en fr, en et es.
+
+checkout:
+  full_name:
+    required: "Veuillez saisir le nom du destinataire."
+  street:
+    required: "Veuillez saisir la rue et le numéro."
+  postal_code:
+    required: "Veuillez saisir le code postal."
+  city:
+    required: "Veuillez saisir la ville."
+  country:
+    unsupported: "Nous ne livrons pas dans ce pays."
+
+contact:
+  first_name:
+    required: "Veuillez saisir votre prénom."
+  last_name:
+    required: "Veuillez saisir votre nom."
+  control_characters: "Ce champ contient des caractères non autorisés."
+  email:
+    required: "Veuillez saisir votre email."
+    invalid: "Cet email n'est pas valide."
+  phone:
+    invalid: "Le téléphone ne doit contenir que des chiffres, des espaces et + ( ) . -"
+  subject:
+    required: "Veuillez choisir un objet."
+  message:
+    required: "Veuillez saisir votre message."
+    too_short: "Votre message doit contenir au moins {limit} caractères."
+    too_long: "Votre message ne peut pas dépasser {limit, number, ::group-off} caractères."
+  consent:
+    required: "Vous devez accepter le traitement de vos données pour envoyer ce message."
+
+registration:
+  first_name:
+    required: "Veuillez saisir votre prénom."
+  last_name:
+    required: "Veuillez saisir votre nom."
+  email:
+    required: "Veuillez saisir votre email."
+    invalid: "Cet email n'est pas valide."
+    already_used: "Un compte existe déjà avec cet email."
+  password:
+    required: "Veuillez choisir un mot de passe."
+    too_short: "Le mot de passe doit contenir au moins {limit} caractères."
+    compromised: "Ce mot de passe a été compromis dans une fuite de données : choisissez-en un autre."
+    mismatch: "Les deux mots de passe ne correspondent pas."
+
+# Back-office (saisie d'administration, affichée en français : EasyAdmin reste monolingue) : messages de Product,
+# ProductImage et ProductImageFile, tout de même en clés pour que le domaine « validators » soit complet.
+product:
+  reference:
+    unique: "Cette référence est déjà utilisée par un autre produit."
+    format: "La référence ne peut contenir que des lettres, des chiffres et des tirets (ex. MED-LYR-007)."
+  price:
+    max: "Le prix ne peut pas dépasser 99 990 €."
+  stock:
+    max: "Le stock ne peut pas dépasser 100 000 unités."
+  gallery:
+    max: "Une fiche accepte au plus {limit} images de galerie."
+  highlights:
+    max: "Au plus {limit} points forts."
+  specifications:
+    max: "Au plus {limit} caractéristiques."
+  type_family_mismatch: "Le type « {type} » n'appartient pas à la famille « {famille} »."
+
+product_image:
+  file_required: "Choisissez une image."
+  width_max: "La largeur de l'image est trop grande ({width, number, ::group-off} px). Maximum : {max_width, number, ::group-off} px."
+  height_max: "La hauteur de l'image est trop grande ({height, number, ::group-off} px). Maximum : {max_height, number, ::group-off} px."
+  pixels_max: "L'image contient trop de pixels ({pixels, number, ::group-off}). Maximum : {max_pixels, number, ::group-off} pixels."
+  corrupted: "Le fichier image est corrompu ou illisible."

@@ -9,6 +9,7 @@ use App\Exception\CartException;
 use App\Service\CartService;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
@@ -39,6 +40,7 @@ final class CartLiveComponent
         private readonly CartService $cart,
         #[Autowire('%app.shipping_flat_fee_in_cents%')]
         private readonly int $shippingFlatFeeInCents,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -141,11 +143,11 @@ final class CartLiveComponent
         try {
             $change = $this->cart->setQuantity($uuid, $wanted);
             if ($change->capped) {
-                $this->message = sprintf('Quantité limitée à %d (stock disponible ou plafond par ligne).', $change->quantity);
+                $this->message = $this->translator->trans('cart.message.capped', ['quantity' => $change->quantity]);
             }
         } catch (CartException $e) {
             $this->cart->remove($uuid);
-            $this->message = $e->getMessage();
+            $this->message = $e->getTranslatableMessage()->trans($this->translator);
         }
     }
 

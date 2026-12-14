@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Enum;
 
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Groupe d'affichage du catalogue (5 sections) : les trois guitares sont réunies.
  * Déduit de la famille, sans colonne en base.
  */
-enum InstrumentGroup: string
+enum InstrumentGroup: string implements TranslatableInterface
 {
     case Lyre = 'lyre';
     case Ukulele = 'ukulele';
@@ -16,6 +20,13 @@ enum InstrumentGroup: string
     case Guitare = 'guitare';
     case Harpe = 'harpe';
 
+    /** Libellé traduit dans la langue courante (clé « enum.instrument_group.<valeur> », ADR 0005 D14). */
+    public function trans(TranslatorInterface $translator, ?string $locale = null): string
+    {
+        return $translator->trans('enum.instrument_group.'.$this->value, [], null, $locale);
+    }
+
+    /** Libellé français : conservé pour le back-office, les validations de saisie admin et l'objet de l'email de contact. */
     public function label(): string
     {
         return match ($this) {
@@ -48,6 +59,18 @@ enum InstrumentGroup: string
             self::Guitare => 'Guitare classique à table claire et éclisses en palissandre',
             self::Harpe => 'Harpe celtique en érable clair à cordes tendues',
         };
+    }
+
+    /** Accroche traduisible (clé « enum.instrument_group_tagline.<valeur> »), pour l'interface publique. */
+    public function taglineMessage(): TranslatableMessage
+    {
+        return new TranslatableMessage('enum.instrument_group_tagline.'.$this->value);
+    }
+
+    /** Texte alternatif traduisible de l'image de groupe (clé « enum.instrument_group_image_alt.<valeur> »). */
+    public function imageAltMessage(): TranslatableMessage
+    {
+        return new TranslatableMessage('enum.instrument_group_image_alt.'.$this->value);
     }
 
     /** @return list<InstrumentFamily> */

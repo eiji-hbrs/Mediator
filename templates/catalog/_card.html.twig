@@ -3,11 +3,11 @@
     {% if product.imageFilename %}
         <img class="h-52 w-full object-contain p-2 bg-white border-b border-light-outline-variant" src="{{ product.imageFilename|imagine_filter('product_card') }}" alt="{{ product.name }}" width="300" height="300" loading="lazy">
     {% else %}
-        <div class="h-52 w-full flex items-center justify-center bg-light-surface-container text-light-on-surface-variant text-5xl border-b border-light-outline-variant" role="img" aria-label="Aucune image pour {{ product.name }}"><span aria-hidden="true">♪</span></div>
+        <div class="h-52 w-full flex items-center justify-center bg-light-surface-container text-light-on-surface-variant text-5xl border-b border-light-outline-variant" role="img" aria-label="{{ 'product.no_image'|trans({name: product.name}) }}"><span aria-hidden="true">♪</span></div>
     {% endif %}
     <div class="p-6 flex flex-col gap-3 flex-1 justify-between">
         <div class="flex flex-col gap-1">
-            <p class="card-family font-label text-label-md text-light-primary">{{ product.instrumentType.label }}</p>
+            <p class="card-family font-label text-label-md text-light-primary">{{ product.instrumentType|trans }}</p>
             <h3 class="card-title font-title text-title-lg text-light-on-surface">
                 <a href="{{ path('app_product_show', {id: product.id.toRfc4122, slug: product.slug}) }}" class="hover:text-light-primary focus:outline-none after:absolute after:inset-0">{{ product.name }}</a>
             </h3>
@@ -19,7 +19,7 @@
         <div class="flex items-center justify-between gap-2 pt-3 border-t border-light-outline-variant">
             <span class="card-price font-title text-title-md text-light-on-surface tabular-nums">{{ product.priceInCents|price }}</span>
             {% if product.stock == 0 %}
-                <span class="badge-out inline-block px-2.5 py-0.5 rounded-full border border-light-error text-light-error bg-light-error-container font-label text-label-md">Rupture de stock</span>
+                <span class="badge-out inline-block px-2.5 py-0.5 rounded-full border border-light-error text-light-error bg-light-error-container font-label text-label-md">{{ 'product.out_of_stock'|trans }}</span>
             {% endif %}
         </div>
     </div>

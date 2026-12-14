@@ -18,14 +18,15 @@ final class RegistrationFormType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
-            ->add('firstName', TextType::class, ['label' => 'Prénom', 'empty_data' => '', 'attr' => ['autocomplete' => 'given-name']])
-            ->add('lastName', TextType::class, ['label' => 'Nom', 'empty_data' => '', 'attr' => ['autocomplete' => 'family-name']])
-            ->add('email', EmailType::class, ['label' => 'Email', 'empty_data' => '', 'attr' => ['autocomplete' => 'email']])
+            ->add('firstName', TextType::class, ['label' => 'form.registration.first_name', 'empty_data' => '', 'attr' => ['autocomplete' => 'given-name']])
+            ->add('lastName', TextType::class, ['label' => 'form.registration.last_name', 'empty_data' => '', 'attr' => ['autocomplete' => 'family-name']])
+            ->add('email', EmailType::class, ['label' => 'form.registration.email', 'empty_data' => '', 'attr' => ['autocomplete' => 'email']])
             ->add('plainPassword', RepeatedType::class, [
                 'type' => PasswordType::class,
-                'first_options' => ['label' => 'Mot de passe (12 caractères minimum)', 'attr' => ['autocomplete' => 'new-password']],
-                'second_options' => ['label' => 'Confirmer le mot de passe', 'attr' => ['autocomplete' => 'new-password']],
-                'invalid_message' => 'Les deux mots de passe ne correspondent pas.',
+                'first_options' => ['label' => 'form.registration.password', 'attr' => ['autocomplete' => 'new-password']],
+                'second_options' => ['label' => 'form.registration.password_confirm', 'attr' => ['autocomplete' => 'new-password']],
+                // Clé du domaine « validators » (le message d'invalidité est traduit par le validateur).
+                'invalid_message' => 'registration.password.mismatch',
                 // Deux champs vides donnent null (RepeatedType) : on le ramène à '' pour que NotBlank réponde
                 // au lieu d'une erreur 500 sur la propriété typée string.
                 'setter' => static function (RegistrationData $data, ?string $valeur): void {

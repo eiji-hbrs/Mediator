@@ -1,5 +1,8 @@
 framework:
     default_locale: fr
+    enabled_locales: [fr, en, es]
     translator:
+        # Repli sur le français, source de vérité des catalogues (ADR 0005 D14).
+        fallbacks: [fr]
         default_path: '%kernel.project_dir%/translations'
         providers:

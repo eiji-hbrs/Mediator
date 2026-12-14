@@ -13,12 +13,14 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ContactController extends AbstractController
 {
     public function __construct(
         private readonly ContactRequestSender $sender,
         private readonly RateLimiterFactoryInterface $contactLimiter,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -36,20 +38,20 @@ final class ContactController extends AbstractController
             if ($form->isValid()) {
                 // Piège anti-robot rempli : même réponse qu'un succès, sans envoi ni consommation du quota.
                 if ('' !== trim((string) $form->get('website')->getData())) {
-                    $this->addFlash('success', 'Votre message a bien été transmis.');
+                    $this->addFlash('success', $this->translator->trans('flash.contact.sent'));
 
                     return $this->redirectToRoute('app_contact');
                 }
 
                 // Limite par IP, consommée seulement après validation (comme l'inscription) : 5 messages valides par heure.
                 if (!$this->contactLimiter->create($request->getClientIp() ?? 'inconnue')->consume()->isAccepted()) {
-                    $form->addError(new FormError('Trop de messages envoyés. Réessayez plus tard.'));
+                    $form->addError(new FormError($this->translator->trans('error.contact.rate_limited')));
 
                     return $this->render('contact/index.html.twig', ['form' => $form], new Response(status: Response::HTTP_TOO_MANY_REQUESTS));
                 }
 
                 $this->sender->send($form->getData());
-                $this->addFlash('success', 'Votre message a bien été transmis.');
+                $this->addFlash('success', $this->translator->trans('flash.contact.sent'));
 
                 return $this->redirectToRoute('app_contact');
             }

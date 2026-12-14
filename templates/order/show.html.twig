@@ -1,15 +1,15 @@
 {% extends 'base.html.twig' %}
 {% from '_partials/_macros.html.twig' import page_header, icon %}
 
-{% block title %}Commande {{ order.reference }}{% endblock %}
+{% block title %}{{ 'order.title'|trans({reference: order.reference}) }}{% endblock %}
 
 {% block conteneur %}
-    {{ page_header('Espace client', 'Commande ' ~ order.reference) }}
+    {{ page_header('account.eyebrow'|trans, 'order.title'|trans({reference: order.reference})) }}
 
     <div class="max-w-7xl mx-auto px-4 sm:px-8 py-12 flex flex-col gap-8">
         <p class="font-body text-body-lg text-light-on-surface-variant">
-            Passée le {{ order.createdAt|date('d/m/Y à H:i') }} — statut :
-            <strong class="inline-flex rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-1 font-label text-label-md">{{ order.status.label }}</strong>
+            {{ 'order.placed_on'|trans({date: order.createdAt|local_datetime}) }}
+            <strong class="inline-flex rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-1 font-label text-label-md">{{ order.status|trans }}</strong>
         </p>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -17,10 +17,10 @@
                 <table class="cart-table w-full text-left font-body text-body-md">
                     <thead class="bg-light-surface-container-low text-light-on-surface-variant font-label text-label-md">
                         <tr>
-                            <th scope="col" class="px-4 py-3">Produit</th>
-                            <th scope="col" class="px-4 py-3">Prix unitaire</th>
-                            <th scope="col" class="px-4 py-3">Quantité</th>
-                            <th scope="col" class="px-4 py-3">Total</th>
+                            <th scope="col" class="px-4 py-3">{{ 'table.product'|trans }}</th>
+                            <th scope="col" class="px-4 py-3">{{ 'table.unit_price'|trans }}</th>
+                            <th scope="col" class="px-4 py-3">{{ 'table.quantity'|trans }}</th>
+                            <th scope="col" class="px-4 py-3">{{ 'table.total'|trans }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-light-outline-variant">
@@ -32,7 +32,7 @@
                                         {% if item.productImage %}
                                             <img class="w-12 h-12 shrink-0 rounded-sm object-cover border border-light-outline-variant" src="{{ item.productImage|imagine_filter('product_thumb') }}" alt="{{ item.productName }}" width="48" height="48">
                                         {% else %}
-                                            <div class="w-12 h-12 shrink-0 rounded-sm flex items-center justify-center bg-light-surface-container text-light-on-surface-variant text-xl border border-light-outline-variant" role="img" aria-label="Aucune image pour {{ item.productName }}"><span aria-hidden="true">♪</span></div>
+                                            <div class="w-12 h-12 shrink-0 rounded-sm flex items-center justify-center bg-light-surface-container text-light-on-surface-variant text-xl border border-light-outline-variant" role="img" aria-label="{{ 'product.no_image'|trans({name: item.productName}) }}"><span aria-hidden="true">♪</span></div>
                                         {% endif %}
                                         <div class="min-w-0">{{ item.productName }} <span class="muted block font-label text-label-md text-light-primary">{{ item.productBrand }}</span></div>
                                     </div>
@@ -48,13 +48,13 @@
 
             <aside class="lg:col-span-4 flex flex-col gap-6">
                 <div class="cart-summary bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-3 font-body text-body-md">
-                    <p class="flex items-center justify-between text-light-on-surface-variant"><span>Sous-total</span> <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">{{ order.subtotalInCents|price }}</strong></p>
-                    <p class="cart-shipping flex items-center justify-between text-light-on-surface-variant"><span>Livraison</span> <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">{{ order.shippingInCents|price }}</strong></p>
-                    <p class="cart-total pt-3 border-t border-light-outline-variant flex items-baseline justify-between"><span class="font-title text-title-lg text-light-on-surface">Total <span class="muted font-body text-label-md text-light-on-surface-variant">TTC</span></span> <strong class="font-headline text-headline-lg tabular-nums text-light-primary">{{ order.totalInCents|price }}</strong></p>
+                    <p class="flex items-center justify-between text-light-on-surface-variant"><span>{{ 'summary.subtotal'|trans }}</span> <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">{{ order.subtotalInCents|price }}</strong></p>
+                    <p class="cart-shipping flex items-center justify-between text-light-on-surface-variant"><span>{{ 'summary.shipping'|trans }}</span> <strong class="font-mono text-mono-sm tabular-nums text-light-on-surface">{{ order.shippingInCents|price }}</strong></p>
+                    <p class="cart-total pt-3 border-t border-light-outline-variant flex items-baseline justify-between"><span class="font-title text-title-lg text-light-on-surface">{{ 'summary.total'|trans }} <span class="muted font-body text-label-md text-light-on-surface-variant">{{ 'common.tax_included'|trans }}</span></span> <strong class="font-headline text-headline-lg tabular-nums text-light-primary">{{ order.totalInCents|price }}</strong></p>
                 </div>
 
                 <div class="bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-3">
-                    <h2 class="font-title text-title-lg text-light-on-surface">Adresse de livraison</h2>
+                    <h2 class="font-title text-title-lg text-light-on-surface">{{ 'common.shipping_address'|trans }}</h2>
                     {% set address = order.shippingAddress %}
                     <address class="not-italic font-body text-body-md text-light-on-surface-variant">
                         {{ address.fullName }}<br>
@@ -67,13 +67,13 @@
 
                 {% if order.status.value == 'pending_payment' %}
                     <div class="bg-light-primary-container border border-light-primary rounded-xl p-6 flex flex-col gap-3">
-                        <p class="muted font-body text-body-md text-light-on-primary-container">Cette commande est en attente de paiement.</p>
-                        <p><a class="btn inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-light-primary text-light-on-primary hover:bg-light-secondary transition-colors duration-state-change font-label text-label-lg" href="{{ path('app_order_pay', {id: order.id}) }}">Payer ma commande</a></p>
+                        <p class="muted font-body text-body-md text-light-on-primary-container">{{ 'order.pending_notice'|trans }}</p>
+                        <p><a class="btn inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-light-primary text-light-on-primary hover:bg-light-secondary transition-colors duration-state-change font-label text-label-lg" href="{{ path('app_order_pay', {id: order.id}) }}">{{ 'order.pay'|trans }}</a></p>
                     </div>
                 {% endif %}
             </aside>
         </div>
 
-        <p><a class="inline-flex items-center gap-2 font-label text-label-lg text-light-primary hover:underline" href="{{ path('app_orders') }}">{{ icon('arrow_back', 'text-[18px]') }}Retour à mes commandes</a></p>
+        <p><a class="inline-flex items-center gap-2 font-label text-label-lg text-light-primary hover:underline" href="{{ path('app_orders') }}">{{ icon('arrow_back', 'text-[18px]') }}{{ 'order.back_to_orders'|trans }}</a></p>
     </div>
 {% endblock %}

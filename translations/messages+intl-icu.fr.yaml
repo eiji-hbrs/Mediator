@@ -1,0 +1,344 @@
+# Catalogue français de l'interface (ADR 0005 D14) : SOURCE DE VÉRITÉ des clés (les catalogues en et es en dérivent).
+# Format ICU (MessageFormat) : paramètres nommés {nom}, pluriels {count, plural, one {…} other {…}}.
+# Clés hiérarchiques sémantiques en anglais technique ; jamais la phrase française comme clé.
+
+site:
+  demo_notice: "Projet de démonstration — TP-WEB2026"
+
+common:
+  tax_included: "TTC"
+  shipping_address: "Adresse de livraison"
+
+base:
+  default_title: "Instruments à cordes pincées"
+  skip_to_content: "Aller au contenu"
+
+language_switcher:
+  label: "Langue du site"
+
+header:
+  home_aria: "{site} — accueil"
+  nav:
+    main_aria: "Navigation principale"
+    home: "Accueil"
+    instruments: "Instruments"
+    brands: "Maisons"
+    contact: "Contact"
+  account:
+    title: "Compte"
+    hello: "Bonjour {name}"
+    orders: "Mes commandes"
+    admin: "Administration"
+    logout: "Déconnexion"
+    login: "Connexion"
+    register: "Inscription"
+  menu:
+    label: "Menu"
+    my_account: "Mon compte ({name})"
+
+footer:
+  tagline: "Lyres, ukulélés, luths, guitares et harpes : une boutique d'instruments à cordes pincées."
+  nav:
+    aria: "Pied de page"
+    title: "Navigation"
+    cart: "Panier"
+    my_account: "Mon compte"
+  info:
+    title: "Informations"
+  legal:
+    mentions: "Mentions légales (démo)"
+    cgv: "Conditions de vente (démo)"
+    data: "Données personnelles (démo)"
+  no_real_payment: "Aucun paiement réel n'est effectué."
+
+legal:
+  close: "Fermer"
+
+home:
+  title: "Accueil — instruments à cordes pincées"
+  h1: "{site} — boutique d'instruments à cordes pincées"
+  eyebrow: "Boutique d'instruments à cordes pincées"
+  quote: "« Ce qu'il y a de merveilleux quand on apprend, c'est que personne ne peut vous le retirer. »"
+  intro: "Lyres, ukulélés, luths, guitares et harpes : parcourez le catalogue de {site}, une boutique de démonstration consacrée aux instruments à cordes pincées."
+  cta:
+    explore: "Explorer les instruments"
+    brands: "Découvrir les maisons"
+  hero_alt: "Une harpe en noyer et un luth à rosace, posés sur un socle blanc devant un mur rose pâle"
+  categories:
+    eyebrow: "Catalogue par famille"
+    title: "Nos catégories d'instruments"
+  houses:
+    eyebrow: "Maisons de facture"
+    title: "Les maisons du catalogue"
+    intro: "Un aperçu des marques dont des instruments figurent actuellement au catalogue."
+    cta: "Accéder à toutes les maisons"
+
+catalog:
+  eyebrow: "Catalogue complet"
+  h1: "Tous nos instruments"
+  intro: "Explorez nos cinq familles d'instruments à cordes pincées."
+  filter:
+    group_aria: "Filtrer par famille"
+    all: "Toutes les familles"
+    label: "Famille :"
+  count: "{count, plural, one {# instrument} other {# instruments}}"
+  empty: "Aucun instrument n'est disponible pour le moment."
+  group_empty: "Aucun instrument de cette famille pour le moment."
+  discover: "Découvrir le catalogue"
+
+product:
+  no_image: "Aucune image pour {name}"
+  out_of_stock: "Rupture de stock"
+  title: "{name} — {brand}"
+  breadcrumb:
+    aria: "Fil d'Ariane"
+  gallery:
+    group_aria: "Vues de l'instrument"
+    view_alt: "{name} — vue {number}"
+    show_view: "Afficher la vue {number}"
+  reference: "Réf. {reference}"
+  origin: "Origine : {origin}"
+  in_stock: "En stock ({count, plural, one {# disponible} other {# disponibles}})"
+  specifications: "Caractéristiques"
+  delivery:
+    title: "Livraison et paiement"
+    shipping: "Forfait de livraison : {fee} TTC par commande."
+    countries: "Pays livrés : {countries}."
+    payment: "Paiement de démonstration : {notice}. Aucun débit réel n'est effectué."
+  related:
+    title: "Instruments similaires"
+    see_family: "Voir toute la famille"
+
+brand:
+  eyebrow: "Toutes les familles"
+  h1: "Toutes nos maisons"
+  intro: "Les marques dont des instruments figurent au catalogue, classées par famille."
+  empty: "Aucune maison pour le moment."
+
+table:
+  product: "Produit"
+  unit_price: "Prix unitaire"
+  quantity: "Quantité"
+  total: "Total"
+  actions: "Actions"
+  reference: "Référence"
+  date: "Date"
+  status: "Statut"
+
+summary:
+  title: "Récapitulatif"
+  subtotal: "Sous-total"
+  shipping: "Livraison"
+  total: "Total"
+
+cart:
+  title: "Panier"
+  eyebrow: "Votre sélection"
+  h1: "Votre panier"
+  continue: "Continuer mes découvertes"
+  empty: "Votre panier est vide."
+  counter_aria: "Panier, {count, plural, one {# article} other {# articles}}"
+  add:
+    unavailable: "Ce produit n'est actuellement pas disponible à l'achat."
+    button: "Ajouter au panier"
+  line:
+    decrease: "Diminuer la quantité de {name}"
+    quantity_of: "Quantité de {name}"
+    increase: "Augmenter la quantité de {name}"
+    remove_aria: "Retirer {name} du panier"
+    remove: "Retirer"
+  summary:
+    aria: "Récapitulatif du panier"
+    subtotal_items: "Sous-total ({count, plural, one {# article} other {# articles}})"
+  checkout: "Passer commande"
+  clear: "Vider le panier"
+  message:
+    added_capped: "Ajouté au panier. Quantité limitée à {quantity} (stock disponible ou plafond par ligne)."
+    added: "Ajouté au panier ({quantity} dans votre panier)."
+    capped: "Quantité limitée à {quantity} (stock disponible ou plafond par ligne)."
+
+checkout:
+  title: "Validation de la commande"
+  eyebrow: "Dernière étape avant le paiement"
+  h1: "Valider ma commande"
+  submit: "Confirmer la commande"
+  payment_next: "Le paiement s'effectue à l'étape suivante."
+  edit_cart: "Modifier le panier"
+
+payment:
+  title: "Paiement de la commande {reference}"
+  eyebrow: "Passerelle bancaire factice"
+  h1: "Paiement sécurisé"
+  simulation: "(simulation)"
+  intro: "Cette page imite une passerelle bancaire : aucune carte n'est demandée et aucun montant n'est débité."
+  order: "Commande"
+  amount_due: "Montant à régler"
+  simulate:
+    success: "Simuler succès"
+    failure: "Simuler échec / fonds insuffisants"
+    abandon: "Simuler abandon"
+  back_to_order: "Retour à ma commande"
+
+contact:
+  eyebrow: "Correspondance et conseil"
+  h1: "Nous contacter"
+  intro: "Une question sur un instrument ou sur une commande ? Écrivez-nous via le formulaire ci-dessous."
+  submit: "Envoyer le message"
+  aside:
+    title: "Site de démonstration"
+    privacy: "Votre message n'est lu par personne : il est envoyé vers une messagerie de test (Mailpit) et n'est conservé nulle part ailleurs. Aucun accusé de réception ne vous est adressé."
+
+account:
+  title: "Mon compte"
+  eyebrow: "Espace client"
+  info:
+    title: "Mes informations"
+    name: "Nom"
+    email: "Email"
+  orders:
+    intro: "Suivez l'état de vos commandes et reprenez un paiement en attente."
+
+order:
+  empty: "Vous n'avez pas encore passé de commande."
+  back_to_account: "Retour à mon compte"
+  title: "Commande {reference}"
+  placed_on: "Passée le {date} — statut :"
+  pending_notice: "Cette commande est en attente de paiement."
+  pay: "Payer ma commande"
+  back_to_orders: "Retour à mes commandes"
+
+auth:
+  eyebrow: "Espace client {site}"
+  email: "Email"
+  password: "Mot de passe"
+  password_show: "Afficher le mot de passe"
+  password_hide: "Masquer le mot de passe"
+  login:
+    intro: "Accédez au suivi de vos commandes et à votre espace personnel."
+    forgot: "Mot de passe oublié ?"
+    submit: "Se connecter"
+    no_account: "Pas encore de compte ?"
+    create: "Créer un compte"
+  register:
+    submit: "S'inscrire"
+    already: "Déjà inscrit ?"
+
+form:
+  checkout:
+    full_name: "Nom du destinataire"
+    street: "Rue et numéro"
+    street_complement: "Complément d'adresse (facultatif)"
+    postal_code: "Code postal"
+    city: "Ville"
+    country: "Pays"
+  contact:
+    first_name: "Prénom"
+    last_name: "Nom"
+    email: "Adresse email"
+    phone: "Téléphone"
+    subject: "Objet de votre demande"
+    subject_placeholder: "Choisir un objet"
+    message: "Message"
+    consent: "J'accepte que mes données soient utilisées uniquement pour répondre à ma demande."
+    trap: "Ne pas remplir ce champ"
+  registration:
+    first_name: "Prénom"
+    last_name: "Nom"
+    email: "Email"
+    password: "Mot de passe (12 caractères minimum)"
+    password_confirm: "Confirmer le mot de passe"
+
+flash:
+  register:
+    welcome: "Votre compte a été créé. Bienvenue !"
+  checkout:
+    cart_empty: "Votre panier est vide."
+    order_saved: "Votre commande a bien été enregistrée."
+  contact:
+    sent: "Votre message a bien été transmis."
+  payment:
+    not_pending: "Cette commande n'est plus en attente de paiement."
+    paid: "Paiement accepté : votre commande est confirmée. Un email de confirmation vous a été envoyé."
+    declined: "Paiement refusé : fonds insuffisants. Vous pouvez réessayer."
+    abandoned: "Paiement abandonné : votre commande a été annulée."
+    out_of_stock: "Un article n'est plus disponible en quantité suffisante : votre commande a été annulée, rien n'a été débité."
+    temporary_failure: "Le paiement n'a pas pu aboutir, réessayez. Rien n'a été débité."
+    abandon_temporary_failure: "L'abandon n'a pas pu être enregistré, réessayez. Rien n'a été débité."
+    already_processed: "Cette commande a déjà été traitée."
+
+error:
+  registration:
+    rate_limited: "Trop de tentatives d'inscription. Réessayez plus tard."
+  contact:
+    rate_limited: "Trop de messages envoyés. Réessayez plus tard."
+  cart:
+    product_unavailable: "Ce produit n'est plus disponible."
+    product_unavailable_named: "« {product} » n'est plus disponible."
+  order:
+    cart_empty: "Votre panier est vide."
+    cart_changed: "Votre panier a changé depuis l'affichage du récapitulatif (prix, disponibilité ou quantités). Vérifiez-le avant de valider."
+    insufficient_stock: "« {product} » n'est plus disponible en quantité suffisante."
+    max_total: "Le montant d'une commande ne peut pas dépasser {max, number} €. Réduisez les quantités ou passez plusieurs commandes."
+  stock:
+    not_in_catalog: "« {product} » n'est plus au catalogue."
+    insufficient: "« {product} » n'est plus disponible (stock insuffisant ou produit retiré de la vente)."
+
+enum:
+  instrument_family:
+    lyre: "Lyre"
+    ukulele: "Ukulélé"
+    luth: "Luth"
+    guitare_classique: "Guitare classique"
+    guitare_electrique: "Guitare électrique"
+    basse: "Basse"
+    harpe: "Harpe"
+  instrument_group:
+    lyre: "Lyres"
+    ukulele: "Ukulélés"
+    luth: "Luths"
+    guitare: "Guitares"
+    harpe: "Harpes"
+  instrument_group_tagline:
+    lyre: "4, 7 et 8 cordes"
+    ukulele: "Du soprano au baryton"
+    luth: "Médiéval, Renaissance et baroque"
+    guitare: "Classique, électrique et basse"
+    harpe: "Celtique, classique et chromatique"
+  instrument_group_image_alt:
+    lyre: "Lyre à sept cordes en bois clair, posée sur un support transparent"
+    ukulele: "Ukulélé de concert en bois de koa, vu en perspective"
+    luth: "Luth à caisse en forme de poire, avec une rosace sculptée"
+    guitare: "Guitare classique à table claire et éclisses en palissandre"
+    harpe: "Harpe celtique en érable clair à cordes tendues"
+  instrument_type:
+    lyre_4_cordes: "Lyre 4 cordes"
+    lyre_7_cordes: "Lyre 7 cordes"
+    lyre_8_cordes: "Lyre 8 cordes"
+    ukulele_soprano: "Ukulélé soprano"
+    ukulele_concert: "Ukulélé concert"
+    ukulele_tenor: "Ukulélé ténor"
+    ukulele_baryton: "Ukulélé baryton"
+    luth_medieval: "Luth médiéval"
+    luth_renaissance: "Luth renaissance"
+    luth_baroque: "Luth baroque"
+    guitare_classique: "Guitare classique"
+    guitare_electrique: "Guitare électrique"
+    basse: "Basse"
+    harpe_classique: "Harpe classique"
+    harpe_celtique: "Harpe celtique"
+    harpe_chromatique: "Harpe chromatique"
+  order_status:
+    cart: "Panier"
+    pending_payment: "En attente de paiement"
+    paid: "Payée"
+    shipped: "Expédiée"
+    cancelled: "Annulée"
+    refunded: "Remboursée"
+  contact_subject:
+    conseil_lyre: "Conseil : lyres"
+    conseil_ukulele: "Conseil : ukulélés"
+    conseil_luth: "Conseil : luths"
+    conseil_guitare: "Conseil : guitares"
+    conseil_harpe: "Conseil : harpes"
+    suivi_commande: "Suivi de commande"
+    autre: "Autre demande"

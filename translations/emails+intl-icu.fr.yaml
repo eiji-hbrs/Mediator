@@ -1,0 +1,17 @@
+# Catalogue français des emails clients (ADR 0005 D14). La langue de la commande (Order::locale) arrive au lot 4.
+
+order_confirmation:
+  subject: "Confirmation de votre commande {reference}"
+  heading: "Merci pour votre commande, {name}"
+  intro: "Votre paiement a bien été reçu. Voici le récapitulatif de la commande"
+  table:
+    item: "Article"
+    unit_price: "Prix unitaire"
+    quantity: "Quantité"
+    total: "Total"
+  subtotal: "Sous-total : {amount}"
+  shipping: "Livraison : {amount}"
+  total: "Total payé : {amount} TTC"
+  address: "Adresse de livraison"
+  view_order: "Voir ma commande"
+  signature: "L'équipe {site}"

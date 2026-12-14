@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Instruments{% endblock %}
+{% block title %}{{ 'header.nav.instruments'|trans }}{% endblock %}
 
 {# Catalogue sur une page : sections par groupe (ancres #<groupe>) filtrées côté navigateur par le contrôleur Stimulus `catalog-filter`. #}
 {% block conteneur %}
@@ -8,53 +8,55 @@
     {% for produits in sections %}{% set total = total + produits|length %}{% endfor %}
     {% set bouton = 'px-5 py-2.5 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:bg-light-primary-container aria-pressed:bg-light-primary aria-pressed:border-light-primary aria-pressed:text-light-on-primary font-label text-label-lg transition-colors duration-state-change' %}
 
-    <div data-controller="catalog-filter" data-action="hashchange@window->catalog-filter#fromHash">
+    {# Libellés du compteur rendus côté serveur (formes ICU pour 0, 1 et 2 ; le « 2 » est remplacé par le total). Aucun catalogue côté navigateur (ADR 0005 D14). #}
+    <div data-controller="catalog-filter" data-action="hashchange@window->catalog-filter#fromHash"
+         data-catalog-filter-zero-value="{{ 'catalog.count'|trans({count: 0}) }}" data-catalog-filter-one-value="{{ 'catalog.count'|trans({count: 1}) }}" data-catalog-filter-other-value="{{ 'catalog.count'|trans({count: 2}) }}">
         <section class="bg-light-surface-container-low border-b border-light-outline-variant">
             <div class="max-w-7xl mx-auto px-4 sm:px-8 py-12 flex flex-col gap-6">
                 <div class="flex flex-col gap-2">
-                    <span class="font-label text-label-md text-light-primary uppercase tracking-widest">Catalogue complet</span>
-                    <h1 class="font-headline text-display-lg text-light-on-surface">Tous nos instruments</h1>
+                    <span class="font-label text-label-md text-light-primary uppercase tracking-widest">{{ 'catalog.eyebrow'|trans }}</span>
+                    <h1 class="font-headline text-display-lg text-light-on-surface">{{ 'catalog.h1'|trans }}</h1>
                     <p class="font-body text-body-lg text-light-on-surface-variant max-w-prose">
-                        Explorez nos cinq familles d'instruments à cordes pincées.
+                        {{ 'catalog.intro'|trans }}
                     </p>
                 </div>
 
                 {# Les commandes du filtre n'ont de sens qu'avec JavaScript : masquées tant que le contrôleur n'est pas connecté. #}
                 <div hidden data-catalog-filter-target="controls" class="flex flex-wrap items-center justify-between gap-4">
-                    <div class="flex flex-wrap items-center gap-3" role="group" aria-label="Filtrer par famille">
-                        <button type="button" data-catalog-filter-target="button" data-filter="all" data-action="catalog-filter#select" aria-pressed="true" class="{{ bouton }}">Toutes les familles</button>
+                    <div class="flex flex-wrap items-center gap-3" role="group" aria-label="{{ 'catalog.filter.group_aria'|trans }}">
+                        <button type="button" data-catalog-filter-target="button" data-filter="all" data-action="catalog-filter#select" aria-pressed="true" class="{{ bouton }}">{{ 'catalog.filter.all'|trans }}</button>
                         {% for groupe in groups %}
-                            <button type="button" data-catalog-filter-target="button" data-filter="{{ groupe.value }}" data-action="catalog-filter#select" aria-pressed="false" class="{{ bouton }}">{{ groupe.label }}</button>
+                            <button type="button" data-catalog-filter-target="button" data-filter="{{ groupe.value }}" data-action="catalog-filter#select" aria-pressed="false" class="{{ bouton }}">{{ groupe|trans }}</button>
                         {% endfor %}
                     </div>
 
                     <label class="flex items-center gap-3">
-                        <span class="font-label text-label-md text-light-on-surface-variant">Famille :</span>
+                        <span class="font-label text-label-md text-light-on-surface-variant">{{ 'catalog.filter.label'|trans }}</span>
                         <select data-catalog-filter-target="select" data-action="catalog-filter#choose" class="px-4 py-2.5 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-lg focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                            <option value="all">Toutes les familles</option>
+                            <option value="all">{{ 'catalog.filter.all'|trans }}</option>
                             {% for groupe in groups %}
-                                <option value="{{ groupe.value }}">{{ groupe.label }}</option>
+                                <option value="{{ groupe.value }}">{{ groupe|trans }}</option>
                             {% endfor %}
                         </select>
                     </label>
                 </div>
-                <p class="font-body text-body-md text-light-on-surface-variant" role="status" aria-live="polite" data-catalog-filter-target="status">{{ total }} instrument{{ total > 1 ? 's' : '' }}</p>
+                <p class="font-body text-body-md text-light-on-surface-variant" role="status" aria-live="polite" data-catalog-filter-target="status">{{ 'catalog.count'|trans({count: total}) }}</p>
             </div>
         </section>
 
         <div class="max-w-7xl mx-auto px-4 sm:px-8 py-16 flex flex-col gap-16">
             {% if total == 0 %}
-                <p class="empty text-center font-body text-body-lg text-light-on-surface-variant">Aucun instrument n'est disponible pour le moment.</p>
+                <p class="empty text-center font-body text-body-lg text-light-on-surface-variant">{{ 'catalog.empty'|trans }}</p>
             {% endif %}
             {% for groupe in groups %}
                 {% set produits = sections[groupe.value] %}
                 <section id="{{ groupe.value }}" data-catalog-filter-target="section" data-group="{{ groupe.value }}" data-count="{{ produits|length }}" aria-labelledby="titre-{{ groupe.value }}" class="flex flex-col gap-6 scroll-mt-24 lg:scroll-mt-44">
                     <div class="border-b border-light-outline-variant pb-4">
-                        <h2 id="titre-{{ groupe.value }}" class="font-headline text-headline-lg text-light-primary">{{ groupe.label }}</h2>
-                        <p class="font-body text-body-md text-light-on-surface-variant">{{ groupe.tagline }}</p>
+                        <h2 id="titre-{{ groupe.value }}" class="font-headline text-headline-lg text-light-primary">{{ groupe|trans }}</h2>
+                        <p class="font-body text-body-md text-light-on-surface-variant">{{ groupe.taglineMessage|trans }}</p>
                     </div>
                     {% if produits is empty %}
-                        <p class="empty font-body text-body-md text-light-on-surface-variant">Aucun instrument de cette famille pour le moment.</p>
+                        <p class="empty font-body text-body-md text-light-on-surface-variant">{{ 'catalog.group_empty'|trans }}</p>
                     {% else %}
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
                             {% for product in produits %}

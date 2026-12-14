@@ -1,19 +1,19 @@
 {% extends 'email/_layout.html.twig' %}
 
-{% block titre %}Confirmation de votre commande {{ order.reference }}{% endblock %}
+{% block titre %}{{ 'order_confirmation.subject'|trans({reference: order.reference}, 'emails') }}{% endblock %}
 
 {% block contenu %}
     {% set cellule = 'padding:8px 10px;border-bottom:1px solid #D8C8D4;' %}
-    <h1 style="margin:0 0 16px 0;font-size:22px;line-height:28px;color:#7E4881;">Merci pour votre commande, {{ order.shippingAddress.fullName }}</h1>
-    <p style="margin:0 0 16px 0;">Votre paiement a bien été reçu. Voici le récapitulatif de la commande <strong>{{ order.reference }}</strong>.</p>
+    <h1 style="margin:0 0 16px 0;font-size:22px;line-height:28px;color:#7E4881;">{{ 'order_confirmation.heading'|trans({name: order.shippingAddress.fullName}, 'emails') }}</h1>
+    <p style="margin:0 0 16px 0;">{{ 'order_confirmation.intro'|trans({}, 'emails') }} <strong>{{ order.reference }}</strong>.</p>
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:14px;">
         <thead>
             <tr style="background-color:#F5EBF1;">
-                <th align="left" style="{{ cellule }}">Article</th>
-                <th align="right" style="{{ cellule }}">Prix unitaire</th>
-                <th align="center" style="{{ cellule }}">Quantité</th>
-                <th align="right" style="{{ cellule }}">Total</th>
+                <th align="left" style="{{ cellule }}">{{ 'order_confirmation.table.item'|trans({}, 'emails') }}</th>
+                <th align="right" style="{{ cellule }}">{{ 'order_confirmation.table.unit_price'|trans({}, 'emails') }}</th>
+                <th align="center" style="{{ cellule }}">{{ 'order_confirmation.table.quantity'|trans({}, 'emails') }}</th>
+                <th align="right" style="{{ cellule }}">{{ 'order_confirmation.table.total'|trans({}, 'emails') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -28,12 +28,12 @@
         </tbody>
     </table>
 
-    <p style="margin:16px 0;">Sous-total : {{ order.subtotalInCents|price }}<br>
-    Livraison : {{ order.shippingInCents|price }}<br>
-    <strong style="color:#7E4881;">Total payé : {{ order.totalInCents|price }} TTC</strong></p>
+    <p style="margin:16px 0;">{{ 'order_confirmation.subtotal'|trans({amount: order.subtotalInCents|price}, 'emails') }}<br>
+    {{ 'order_confirmation.shipping'|trans({amount: order.shippingInCents|price}, 'emails') }}<br>
+    <strong style="color:#7E4881;">{{ 'order_confirmation.total'|trans({amount: order.totalInCents|price}, 'emails') }}</strong></p>
 
     {% set address = order.shippingAddress %}
-    <h2 style="margin:24px 0 8px 0;font-size:17px;line-height:24px;color:#1F1A1E;">Adresse de livraison</h2>
+    <h2 style="margin:24px 0 8px 0;font-size:17px;line-height:24px;color:#1F1A1E;">{{ 'order_confirmation.address'|trans({}, 'emails') }}</h2>
     <p style="margin:0 0 16px 0;">
         {{ address.fullName }}<br>
         {{ address.street }}<br>
@@ -42,5 +42,8 @@
         {{ address.countryCode|country_name }}
     </p>
 
-    <p style="margin:0;">L'équipe {{ site_name }}</p>
+    {# Lien absolu (le worker n'a pas de requête : `_locale` explicite, hôte de DEFAULT_URI). #}
+    <p style="margin:0 0 16px 0;"><a href="{{ url('app_order_show', {id: order.id, _locale: order.locale}) }}" style="color:#7E4881;">{{ 'order_confirmation.view_order'|trans({}, 'emails') }}</a></p>
+
+    <p style="margin:0;">{{ 'order_confirmation.signature'|trans({site: site_name}, 'emails') }}</p>
 {% endblock %}

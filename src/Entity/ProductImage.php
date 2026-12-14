@@ -142,7 +142,7 @@ class ProductImage
     public function validateHasFile(ExecutionContextInterface $context): void
     {
         if (null === $this->imageFile && (null === $this->imageFilename || '' === $this->imageFilename)) {
-            $context->buildViolation('Choisissez une image.')
+            $context->buildViolation('product_image.file_required')
                 ->atPath('imageFile')
                 ->addViolation();
         }
