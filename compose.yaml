@@ -35,13 +35,13 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # Consommateur Messenger (transport « async » : email de confirmation de commande).
+  # Consommateur Messenger (transports « async » : emails ; « scheduler_default » : tâches planifiées, purge de « failed »).
   # Même image que php, donc même utilisateur (UID/GID de l'hôte) : pas de fichiers root dans var/.
   # Après un changement de code : docker compose restart worker
   # (le processus garde le code en mémoire ; il redémarre aussi seul toutes les heures).
   worker:
     image: tp-mediator-php:dev
-    command: php bin/console messenger:consume async --time-limit=3600 --memory-limit=128M -vv
+    command: php bin/console messenger:consume async scheduler_default --time-limit=3600 --memory-limit=128M -vv
     volumes:
       - ./:/var/www/html
     environment: *php-env

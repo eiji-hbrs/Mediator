@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Dto\RegistrationData;
 use App\Exception\EmailAlreadyUsedException;
 use App\Form\RegistrationFormType;
+use App\Security\ClientRateLimitKey;
 use App\Service\UserRegistration;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -22,6 +23,7 @@ final class RegistrationController extends AbstractController
         private readonly UserRegistration $registration,
         private readonly Security $security,
         private readonly RateLimiterFactoryInterface $registrationLimiter,
+        private readonly ClientRateLimitKey $clientKey,
     ) {
     }
 
@@ -43,7 +45,7 @@ final class RegistrationController extends AbstractController
             if ($form->isValid()) {
                 // Limite de débit par IP, juste avant la création : seuls les formulaires soumis et valides comptent
                 // (une faute de frappe ou un jeton CSRF invalide ne consomme pas le quota). Au-delà, aucun compte n'est créé.
-                if (!$this->registrationLimiter->create($request->getClientIp() ?? 'inconnue')->consume()->isAccepted()) {
+                if (!$this->registrationLimiter->create($this->clientKey->fromRequest($request))->consume()->isAccepted()) {
                     $form->addError(new FormError('Trop de tentatives d\'inscription. Réessayez plus tard.'));
 
                     return $this->render('security/register.html.twig', ['form' => $form], new Response(status: Response::HTTP_TOO_MANY_REQUESTS));

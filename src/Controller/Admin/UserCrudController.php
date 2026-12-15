@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Entity\User;
+use App\Exception\LastAdminException;
+use App\Service\AdminRoleGuard;
+use Doctrine\ORM\EntityManagerInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
@@ -23,6 +26,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
@@ -37,6 +41,10 @@ final class UserCrudController extends AbstractCrudController
         'ROLE_USER' => 'ROLE_USER',
         'ROLE_ADMIN' => 'ROLE_ADMIN',
     ];
+
+    public function __construct(private readonly AdminRoleGuard $adminRoleGuard)
+    {
+    }
 
     public static function getEntityFqcn(): string
     {
@@ -92,6 +100,25 @@ final class UserCrudController extends AbstractCrudController
     }
 
     /**
+     * Réécrit la garde « au moins un administrateur » dans la transaction de l'enregistrement, avec verrou des lignes
+     * des administrateurs (le contrôle du formulaire, fait avant, ne ferme pas la course entre deux rétrogradations).
+     */
+    public function updateEntity(EntityManagerInterface $entityManager, object $entityInstance): void
+    {
+        try {
+            $entityManager->wrapInTransaction(function () use ($entityManager, $entityInstance): void {
+                if ($entityInstance instanceof User && !\in_array('ROLE_ADMIN', $entityInstance->getRoles(), true)) {
+                    $this->adminRoleGuard->assertCanDemote($entityInstance);
+                }
+
+                parent::updateEntity($entityManager, $entityInstance);
+            });
+        } catch (LastAdminException $e) {
+            throw new ConflictHttpException($e->getMessage(), $e);
+        }
+    }
+
+    /**
      * Empêche un administrateur de retirer son propre ROLE_ADMIN : l'erreur est
      * affichée sur le champ « Rôles » et rien n'est enregistré.
      */
@@ -100,7 +127,7 @@ final class UserCrudController extends AbstractCrudController
         $formBuilder = parent::createEditFormBuilder($entityDto, $formOptions, $context);
         $connecte = $this->getUser();
 
-        $formBuilder->addEventListener(FormEvents::POST_SUBMIT, static function (FormEvent $event) use ($connecte): void {
+        $formBuilder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event) use ($connecte): void {
             $utilisateur = $event->getData();
 
             if (!$utilisateur instanceof User || !$connecte instanceof User) {
@@ -111,6 +138,17 @@ final class UserCrudController extends AbstractCrudController
                 $event->getForm()->get('roles')->addError(new FormError(
                     'Vous ne pouvez pas retirer votre propre rôle administrateur.',
                 ));
+
+                return;
+            }
+
+            // Garde « au moins un administrateur » : un autre administrateur ne peut pas non plus retirer le dernier.
+            if (!\in_array('ROLE_ADMIN', $utilisateur->getRoles(), true)) {
+                try {
+                    $this->adminRoleGuard->assertCanDemote($utilisateur);
+                } catch (LastAdminException $e) {
+                    $event->getForm()->get('roles')->addError(new FormError($e->getMessage()));
+                }
             }
         });
 

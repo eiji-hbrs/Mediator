@@ -160,9 +160,10 @@ final class SecurityTest extends WebTestCase
         $client = $this->creerClient();
         AppStory::load();
         $this->seConnecter($client, AppStory::CLIENT_EMAIL, 'password');
-        $crawler = $client->request('GET', '/compte');
+        $client->request('GET', '/compte');
 
-        $client->click($crawler->selectLink('Déconnexion')->link());
+        // Le bouton de l'en-tête est un formulaire POST (jeton CSRF « logout »).
+        $client->submitForm('Déconnexion');
         self::assertResponseRedirects('/');
 
         $client->request('GET', '/compte');
@@ -264,7 +265,37 @@ final class SecurityTest extends WebTestCase
         AppStory::load();
         $this->seConnecter($client, AppStory::CLIENT_EMAIL, 'password');
 
-        $client->request('GET', '/deconnexion');
+        $client->request('POST', '/deconnexion');
         self::assertResponseStatusCodeSame(403);
+
+        // Toujours connecté.
+        $client->request('GET', '/compte');
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testDeconnexionEnGetRefusee(): void
+    {
+        $client = $this->creerClient();
+        AppStory::load();
+        $this->seConnecter($client, AppStory::CLIENT_EMAIL, 'password');
+
+        $client->request('GET', '/deconnexion');
+        self::assertResponseStatusCodeSame(405);
+
+        $client->request('GET', '/compte');
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testLEnTeteNOffreAucunLienDeDeconnexionEnGet(): void
+    {
+        $client = $this->creerClient();
+        AppStory::load();
+        $this->seConnecter($client, AppStory::CLIENT_EMAIL, 'password');
+
+        $crawler = $client->request('GET', '/compte');
+
+        self::assertCount(0, $crawler->filter('a[href*="/deconnexion"]'));
+        // Bureau et mobile : deux formulaires POST avec jeton.
+        self::assertCount(2, $crawler->filter('form[method="post"][action="/deconnexion"] input[name="_csrf_token"]'));
     }
 }

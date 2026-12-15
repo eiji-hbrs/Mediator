@@ -6,7 +6,7 @@ namespace App\Message;
 
 use App\Enum\ContactSubject;
 
-/** Demande de contact à transmettre à la boutique par email (traitée en asynchrone, rien n'est stocké en base). */
+/** Demande de contact à transmettre à la boutique par email (traitée en asynchrone, conservé temporairement en file d'attente seulement en cas d'échec d'envoi). */
 final readonly class SendContactMessage
 {
     public function __construct(

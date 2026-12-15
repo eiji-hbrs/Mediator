@@ -83,14 +83,21 @@ final class OrderTransitionTest extends WebTestCase
         return $em->find(Order::class, $commande->getId())->getStatus();
     }
 
-    /** Jeton CSRF lu dans le formulaire de la page détail (cas nominal d'un administrateur). */
-    private function jetonDepuisDetail(KernelBrowser $client, Order $commande, string $transition): string
+    /**
+     * Jeton CSRF et version lus dans le formulaire de la page détail (cas nominal d'un administrateur).
+     *
+     * @return array{_token: string, version: string}
+     */
+    private function jetonDepuisDetail(KernelBrowser $client, Order $commande, string $transition): array
     {
         $crawler = $client->request('GET', $this->urlDetail($commande));
         $champ = $crawler->filter(sprintf('form[action="%s"] input[name="_token"]', $this->urlTransition($commande, $transition)));
         self::assertCount(1, $champ, 'Le bouton de la transition doit être affiché.');
 
-        return (string) $champ->attr('value');
+        $version = $crawler->filter(sprintf('form[action="%s"] input[name="version"]', $this->urlTransition($commande, $transition)));
+        self::assertCount(1, $version, 'La version attendue doit figurer dans le formulaire.');
+
+        return ['_token' => (string) $champ->attr('value'), 'version' => (string) $version->attr('value')];
     }
 
     /** @return iterable<string, array{0: string, 1: string, 2: OrderStatus}> */
@@ -110,7 +117,7 @@ final class OrderTransitionTest extends WebTestCase
         $commande = $this->$fabrique();
         $jeton = $this->jetonDepuisDetail($client, $commande, $transition);
 
-        $client->request('POST', $this->urlTransition($commande, $transition), ['_token' => $jeton]);
+        $client->request('POST', $this->urlTransition($commande, $transition), $jeton);
 
         self::assertResponseRedirects($this->urlDetail($commande));
         $client->followRedirect();
@@ -146,12 +153,13 @@ final class OrderTransitionTest extends WebTestCase
         );
         $apres = $this->statut($commande);
 
-        $client->request('POST', $this->urlTransition($commande, $transition), ['_token' => $jeton]);
+        $client->request('POST', $this->urlTransition($commande, $transition), $jeton);
 
         self::assertResponseRedirects($this->urlDetail($commande));
         $client->followRedirect();
         self::assertSelectorExists('.alert-danger, [class*="danger"]');
-        self::assertSelectorTextContains('body', 'ne peut pas subir cette action');
+        // La page était périmée : la version (incrémentée par la transition concurrente) ne correspond plus.
+        self::assertSelectorTextContains('body', 'modifiée entre-temps');
         self::assertSame($apres, $this->statut($commande));
     }
 
@@ -182,7 +190,7 @@ final class OrderTransitionTest extends WebTestCase
         $commande = $this->commandePayee();
         $jetonExpedier = $this->jetonDepuisDetail($client, $commande, 'ship');
 
-        $client->request('POST', $this->urlTransition($commande, 'refund'), ['_token' => $jetonExpedier]);
+        $client->request('POST', $this->urlTransition($commande, 'refund'), $jetonExpedier);
 
         self::assertSame(OrderStatus::Paid, $this->statut($commande));
     }
@@ -235,7 +243,7 @@ final class OrderTransitionTest extends WebTestCase
         self::assertSame(3, $em->find(Product::class, $idProduit)->getStock());
         $jeton = $this->jetonDepuisDetail($client, $commande, 'refund');
 
-        $client->request('POST', $this->urlTransition($commande, 'refund'), ['_token' => $jeton]);
+        $client->request('POST', $this->urlTransition($commande, 'refund'), $jeton);
 
         self::assertSame(OrderStatus::Refunded, $this->statut($commande));
         $em->clear();
@@ -290,6 +298,6 @@ final class OrderTransitionTest extends WebTestCase
 
         $this->expectException(OrderTransitionException::class);
         $this->expectExceptionMessage('modifiée entre-temps');
-        self::getContainer()->get(OrderAdminTransitioner::class)->appliquer($chargee, 'ship');
+        self::getContainer()->get(OrderAdminTransitioner::class)->appliquer($chargee, 'ship', $chargee->getVersion());
     }
 }

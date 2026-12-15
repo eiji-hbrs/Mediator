@@ -64,7 +64,10 @@
                     {% if is_granted('ROLE_ADMIN') %}
                         <a href="{{ path('admin') }}" class="{{ nav_off }}">Administration</a>
                     {% endif %}
-                    <a href="{{ logout_path() }}" class="{{ pill_off }}">Déconnexion</a>
+                    <form method="post" action="{{ path('app_logout') }}" class="inline-flex">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                        <button type="submit" class="{{ pill_off }}">Déconnexion</button>
+                    </form>
                 {% else %}
                     <a href="{{ path('app_login') }}" class="{{ route == 'app_login' ? pill_on : pill_off }}"{% if route == 'app_login' %} aria-current="page"{% endif %}>Connexion</a>
                     <a href="{{ path('app_register') }}" class="{{ pill_cta }}"{% if route == 'app_register' %} aria-current="page"{% endif %}>Inscription</a>
@@ -98,7 +101,10 @@
                         {% if is_granted('ROLE_ADMIN') %}
                             <a href="{{ path('admin') }}" class="{{ mobile_link }}">Administration</a>
                         {% endif %}
-                        <a href="{{ logout_path() }}" class="{{ mobile_link }}">Déconnexion</a>
+                        <form method="post" action="{{ path('app_logout') }}">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                            <button type="submit" class="{{ mobile_link }} w-full text-left">Déconnexion</button>
+                        </form>
                     {% else %}
                         <a href="{{ path('app_login') }}" class="{{ mobile_link }}"{% if route == 'app_login' %} aria-current="page"{% endif %}>Connexion</a>
                         <a href="{{ path('app_register') }}" class="{{ mobile_link }}"{% if route == 'app_register' %} aria-current="page"{% endif %}>Inscription</a>

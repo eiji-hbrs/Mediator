@@ -48,3 +48,6 @@
 /design/stitch/**/code.html
 # Métadonnées Windows « Zone.Identifier » (le « : » devient U+F03A sous WSL)
 *Zone.Identifier
+
+# Réglages locaux de Claude Code (personnels)
+/.claude/settings.local.json

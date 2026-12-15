@@ -21,6 +21,19 @@ framework:
             limit: 5
             interval: '1 hour'
             cache_pool: cache.contact_limiter
+        # Plafond global du formulaire de contact : 50 messages par heure pour tout le site (clé constante),
+        # contre le remplissage de la boîte de réception par un attaquant disposant de nombreuses adresses.
+        contact_global:
+            policy: fixed_window
+            limit: 50
+            interval: '1 hour'
+            cache_pool: cache.contact_limiter
+        # Création de commande : 10 commandes par heure et par utilisateur (clé = UUID), consommé après validation.
+        checkout:
+            policy: sliding_window
+            limit: 10
+            interval: '1 hour'
+            cache_pool: cache.checkout_limiter
 
     #esi: true
     #fragments: true

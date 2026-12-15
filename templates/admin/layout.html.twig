@@ -1,0 +1,38 @@
+{# Gabarit EasyAdmin : identique à celui du bundle, sauf « Déconnexion » en formulaire POST + jeton CSRF (la route est POST seulement). #}
+{% extends '@EasyAdmin/layout.html.twig' %}
+
+{% block user_menu %}
+    {% if ea.userMenu.items|length > 0 %}
+        <twig:ea:ActionMenu:ActionList:Divider/>
+
+        {% for item in ea.userMenu.items %}
+            {% if item.isMenuSection %}
+                {% if not loop.first %}
+                    <twig:ea:ActionMenu:ActionList:Divider/>
+                {% endif %}
+
+                <twig:ea:ActionMenu:ActionList:Header
+                        label="{{ item.label|trans }}" class="{{ item.cssClass }}"
+                        icon="{{ item.icon }}" htmlAttributes="{{ item.htmlAttributes }}"
+                />
+            {% elseif item.type == 'logout' %}
+                <li>
+                    <form method="post" action="{{ path('app_logout') }}">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                        <button type="submit" class="dropdown-item user-action {{ item.cssClass }}">
+                            {% if item.icon %}<twig:ea:Icon name="{{ item.icon }}" />{% endif %}
+                            <span>{{ item.label|trans }}</span>
+                        </button>
+                    </form>
+                </li>
+            {% else %}
+                <twig:ea:ActionMenu:ActionList:Item
+                    label="{{ item.label|trans }}"
+                    class="user-action {{ item.cssClass }}" icon="{{ item.icon }}"
+                    url="{{ item.linkUrl }}" target="{{ item.linkTarget }}" rel="{{ item.linkRel }}"
+                    referrerpolicy="origin-when-cross-origin" htmlAttributes="{{ item.htmlAttributes }}"
+                />
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+{% endblock %}

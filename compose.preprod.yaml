@@ -107,11 +107,11 @@ services:
     logging: *logging
     restart: "no"
 
-  # Consommateur Messenger (transport « async » : email de confirmation de commande).
+  # Consommateur Messenger (transports « async » : emails ; « scheduler_default » : tâches planifiées, purge de « failed »).
   # Après un déploiement, le worker est recréé avec l'image (docker compose up -d) ; il redémarre aussi seul toutes les heures.
   worker:
     image: mediator-php:${IMAGE_TAG:-preprod}
-    command: php bin/console messenger:consume async --time-limit=3600 --memory-limit=128M -v
+    command: php bin/console messenger:consume async scheduler_default --time-limit=3600 --memory-limit=128M -v
     environment: *php-env
     depends_on:
       database:

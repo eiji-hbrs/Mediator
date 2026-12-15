@@ -12,6 +12,11 @@
         <section aria-labelledby="livraison" class="lg:col-span-7 bg-light-surface border border-light-outline-variant rounded-xl p-6 sm:p-8 flex flex-col gap-6">
             <h2 id="livraison" class="font-title text-headline-md text-light-on-surface">Adresse de livraison</h2>
             {{ form_start(form, {attr: {class: 'flex flex-col gap-5', novalidate: 'novalidate'}}) }}
+                {% if form.vars.errors|length > 0 %}
+                    <div class="flash flash-error rounded-md border border-light-error bg-light-error-container text-light-on-error-container px-4 py-3 font-body text-body-md" role="alert">
+                        {% for erreur in form.vars.errors %}<p>{{ erreur.message }}</p>{% endfor %}
+                    </div>
+                {% endif %}
                 {{ form_row(form.fullName) }}
                 {{ form_row(form.street) }}
                 {{ form_row(form.streetComplement) }}

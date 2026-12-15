@@ -15,7 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/** Transitions de commande du back-office : POST uniquement, jeton CSRF par commande et par transition. */
+/** Transitions de commande du back-office : POST uniquement, jeton CSRF par commande et par transition, version attendue de la commande (contrôle optimiste). */
 #[IsGranted('ROLE_ADMIN')]
 final class OrderTransitionController extends AbstractController
 {
@@ -35,9 +35,11 @@ final class OrderTransitionController extends AbstractController
 
         if (!$this->isCsrfTokenValid(self::tokenId($transition, $id), (string) $request->request->get('_token'))) {
             $this->addFlash('danger', 'Jeton de sécurité invalide : l\'action n\'a pas été exécutée.');
+        } elseif (false === $version = filter_var($request->request->get('version'), \FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])) {
+            $this->addFlash('danger', 'Version de la commande manquante ou invalide : l\'action n\'a pas été exécutée.');
         } else {
             try {
-                $this->addFlash('success', $this->transitioner->appliquer($order, $transition));
+                $this->addFlash('success', $this->transitioner->appliquer($order, $transition, $version));
             } catch (OrderTransitionException $e) {
                 $this->addFlash('danger', $e->getMessage());
             }

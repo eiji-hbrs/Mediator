@@ -12,6 +12,9 @@ use App\Form\CheckoutFormType;
 use App\Payment\PaymentGatewayInterface;
 use App\Service\CartService;
 use App\Service\OrderPlacer;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
@@ -28,6 +31,7 @@ final class CheckoutController extends AbstractController
         private readonly CartService $cart,
         private readonly OrderPlacer $orderPlacer,
         private readonly PaymentGatewayInterface $paymentGateway,
+        private readonly RateLimiterFactoryInterface $checkoutLimiter,
         #[Autowire('%app.shipping_flat_fee_in_cents%')]
         private readonly int $shippingFlatFeeInCents,
     ) {
@@ -51,6 +55,13 @@ final class CheckoutController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            // 10 commandes par heure et par utilisateur, consommé après validation et avant la création.
+            if (!$this->checkoutLimiter->create($user->getId()->toRfc4122())->consume()->isAccepted()) {
+                $form->addError(new FormError('Trop de commandes passées récemment. Réessayez plus tard.'));
+
+                return $this->render('checkout/index.html.twig', $this->vueRecapitulatif($form, $lines), new Response(status: Response::HTTP_TOO_MANY_REQUESTS));
+            }
+
             try {
                 $order = $this->orderPlacer->place($user, new ShippingAddress(
                     (string) $data->fullName,
@@ -73,14 +84,24 @@ final class CheckoutController extends AbstractController
             return $this->redirect($this->paymentGateway->start($order)->url);
         }
 
+        return $this->render('checkout/index.html.twig', $this->vueRecapitulatif($form, $lines), new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /**
+     * @param list<mixed>|array<mixed> $lines
+     *
+     * @return array<string, mixed>
+     */
+    private function vueRecapitulatif(FormInterface $form, array $lines): array
+    {
         $subtotal = $this->cart->getSubtotalInCents();
 
-        return $this->render('checkout/index.html.twig', [
+        return [
             'form' => $form,
             'lines' => $lines,
             'subtotalInCents' => $subtotal,
             'shippingInCents' => $this->shippingFlatFeeInCents,
             'totalInCents' => $subtotal + $this->shippingFlatFeeInCents,
-        ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+        ];
     }
 }

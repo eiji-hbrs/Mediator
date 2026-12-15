@@ -1,0 +1,30 @@
+# CSP à nonce (ADR 0005 D1). Seul le module CSP est activé : les autres en-têtes de sécurité
+# (nosniff, Referrer-Policy, X-Frame-Options, HSTS…) sont posés par nginx, où ils couvrent aussi les fichiers statiques.
+#
+# La politique est déclarée dans `enforce` (en-tête bloquant). Le mode « rapport seul » (CSP_REPORT_ONLY=1) est
+# appliqué par App\EventSubscriber\CspModeSubscriber, qui renomme l'en-tête en Content-Security-Policy-Report-Only
+# (et ajoute `style-src-attr`, que le bundle ne sait pas générer).
+nelmio_security:
+    csp:
+        enabled: true
+        # Réponses HTML seulement (pas les JSON/fichiers).
+        content_types: ['text/html']
+        compat_headers: false
+        enforce:
+            level1_fallback: false
+            default-src: ["'self'"]
+            # Le nonce est ajouté par le bundle dès qu'un gabarit appelle csp_nonce('script'). Pas de 'strict-dynamic' :
+            # tous les modules sont servis par 'self' (AssetMapper, aucun CDN). Pas de 'unsafe-inline' ni 'unsafe-eval'.
+            script-src: ["'self'"]
+            # 'unsafe-inline' pour les attributs/balises de style (ignoré dès qu'un nonce de style est présent,
+            # d'où style-src-attr ajouté par CspModeSubscriber).
+            style-src: ["'self'", "'unsafe-inline'"]
+            img-src: ["'self'", 'data:']
+            font-src: ["'self'", 'data:']
+            connect-src: ["'self'"]
+            # Stripe (chantier suivant) : ajouter ici https://checkout.stripe.com (redirection après envoi de formulaire),
+            # puis https://js.stripe.com en script-src/frame-src et https://api.stripe.com en connect-src.
+            form-action: ["'self'"]
+            frame-ancestors: ["'none'"]
+            base-uri: ["'self'"]
+            object-src: ["'none'"]

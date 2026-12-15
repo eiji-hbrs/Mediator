@@ -24,8 +24,8 @@ final class SecurityController extends AbstractController
         ]);
     }
 
-    /** Interceptée par le pare-feu (clé « logout »). */
-    #[Route('/deconnexion', name: 'app_logout', methods: ['GET'])]
+    /** Interceptée par le pare-feu (clé « logout ») : POST uniquement, jeton CSRF « logout » vérifié par le pare-feu. */
+    #[Route('/deconnexion', name: 'app_logout', methods: ['POST'])]
     public function logout(): never
     {
         throw new \LogicException('Cette route est interceptée par le pare-feu.');

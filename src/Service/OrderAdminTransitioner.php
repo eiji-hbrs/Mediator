@@ -48,14 +48,21 @@ final class OrderAdminTransitioner
     }
 
     /**
+     * @param int $expectedVersion version de la commande vue par l'administrateur (champ caché du formulaire) :
+     *                             si la commande a changé depuis, rien n'est appliqué
+     *
      * @return string message de succès (avec la référence de la commande)
      *
      * @throws OrderTransitionException transition inconnue, impossible depuis le statut actuel ou conflit de version
      */
-    public function appliquer(Order $order, string $transition): string
+    public function appliquer(Order $order, string $transition, int $expectedVersion): string
     {
         if (!\in_array($transition, self::TRANSITIONS, true)) {
             throw new OrderTransitionException('Transition inconnue.');
+        }
+        // Version vérifiée avant le statut : une page périmée donne le message « modifiée entre-temps ».
+        if ($order->getVersion() !== $expectedVersion) {
+            throw $this->conflit($order->getReference());
         }
         if (!$this->orderProcessStateMachine->can($order, $transition)) {
             throw new OrderTransitionException(sprintf(
@@ -68,9 +75,9 @@ final class OrderAdminTransitioner
         $id = $order->getId()->toRfc4122();
         $reference = $order->getReference();
         $message = match ($transition) {
-            'ship' => new ShipOrder($id),
-            'cancel' => new CancelOrder($id),
-            'refund' => new RefundOrder($id),
+            'ship' => new ShipOrder($id, $expectedVersion),
+            'cancel' => new CancelOrder($id, $expectedVersion),
+            'refund' => new RefundOrder($id, $expectedVersion),
         };
 
         try {
@@ -89,13 +96,18 @@ final class OrderAdminTransitioner
     {
         foreach ($causes as $cause) {
             if ($cause instanceof OptimisticLockException) {
-                return new OrderTransitionException(sprintf(
-                    'La commande %s a été modifiée entre-temps : vérifiez son statut puis réessayez.',
-                    $reference,
-                ), 0, $precedente);
+                return $this->conflit($reference, $precedente);
             }
         }
 
         return new OrderTransitionException(sprintf('Action impossible sur la commande %s.', $reference), 0, $precedente);
+    }
+
+    private function conflit(string $reference, ?\Throwable $precedente = null): OrderTransitionException
+    {
+        return new OrderTransitionException(sprintf(
+            'La commande %s a été modifiée entre-temps : vérifiez son statut puis réessayez.',
+            $reference,
+        ), 0, $precedente);
     }
 }

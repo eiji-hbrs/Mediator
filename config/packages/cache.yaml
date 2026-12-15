@@ -25,3 +25,6 @@ framework:
             # État du limiteur du formulaire de contact (framework.yaml, rate_limiter.contact).
             cache.contact_limiter:
                 adapter: cache.app
+            # État du limiteur de création de commande (framework.yaml, rate_limiter.checkout).
+            cache.checkout_limiter:
+                adapter: cache.app

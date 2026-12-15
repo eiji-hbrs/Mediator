@@ -6,6 +6,7 @@ namespace App\Controller\Admin;
 
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Assets;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
@@ -30,6 +31,12 @@ final class DashboardController extends AbstractDashboardController
     {
         return Dashboard::new()
             ->setTitle('Mediator — Administration');
+    }
+
+    /** Gabarit commun à tout le back-office : « Déconnexion » en formulaire POST (la route de déconnexion refuse le GET). */
+    public function configureCrud(): Crud
+    {
+        return parent::configureCrud()->overrideTemplate('layout', 'admin/layout.html.twig');
     }
 
     /** Stimulus seul (contrôleur `confirm` des transitions) ; pas le CSS Tailwind du site, EasyAdmin garde son thème. */
