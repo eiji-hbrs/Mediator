@@ -31,6 +31,8 @@ documentation-dev/
 fixtures/
 docker/mariadb/
 compose*.yaml
+docker/deploy/
+design/
 *.md
 nul
 *.txt

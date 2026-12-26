@@ -1,12 +1,18 @@
-# Stack de PRÉPRODUCTION (générique : aucun domaine, IP ni fournisseur n'est supposé).
-# Différences avec compose.yaml (dev) : images de production (code copié dans l'image, sans dépendances de dev),
-# APP_ENV=prod, aucun port publié sauf nginx (sur la boucle locale par défaut), ni phpMyAdmin ni Mailpit exposés,
-# volumes persistants, secrets fournis par l'environnement.
+# Stack de PRÉPRODUCTION, déployée par Dokploy (service de type « Docker Compose », Traefik en frontal).
+# Différences avec compose.yaml (dev) : images de production, APP_ENV=prod, aucun port publié (Traefik joint nginx
+# par le réseau externe « dokploy-network »), ni phpMyAdmin ni Mailpit exposés, volumes persistants, secrets saisis
+# dans l'onglet « Environment » de Dokploy.
 #
-# Utilisation (depuis la racine du dépôt) :
+# Aucune commande manuelle : `docker compose up` enchaîne base -> sauvegarde -> migrations -> php/worker -> nginx.
+# Le workflow .github/workflows/deploy-preprod.yaml envoie ce fichier à Dokploy (source « Raw ») après avoir
+# remplacé les images par leurs digests GHCR.
+#
+# Essai en local (construction sur place, port sur 127.0.0.1, sans Traefik) : ajouter compose.preprod.build.yaml.
 #   cp .env.preprod.dist .env.preprod.local   # puis renseigner les valeurs (fichier NON versionné)
-#   docker compose -f compose.preprod.yaml --env-file .env.preprod.local up -d --build
-# Détails et mise en service sur un VPS : docs/devops/vps-preprod.md.
+#   docker compose -f compose.preprod.yaml -f compose.preprod.build.yaml --env-file .env.preprod.local up -d --build
+#
+# Conteneurs applicatifs à système de fichiers en lecture seule : seuls volumes et tmpfs sont inscriptibles.
+# Détails : docs/devops/vps-preprod.md.
 name: mediator-preprod
 
 x-logging: &logging
@@ -27,25 +33,28 @@ x-php-env: &php-env
   # URL publique du site : liens des emails envoyés par le worker (contexte CLI)
   DEFAULT_URI: ${DEFAULT_URI:?DEFAULT_URI manquant}
   TRUSTED_HOSTS: ${TRUSTED_HOSTS:?TRUSTED_HOSTS manquant}
-  # Adresse(s) dont Symfony accepte les X-Forwarded-* : la passerelle du réseau (172.30.0.1), que nginx voit
-  # (et transmet à PHP en REMOTE_ADDR) quand le reverse proxy TLS de l'hôte l'appelle par la boucle locale.
-  # Tout autre pair (autre conteneur, client joignant nginx directement) voit ses X-Forwarded-* ignorés.
-  # OBLIGATOIRE : vide, le site ne reconnaîtrait ni HTTPS (redirections, cookies Secure) ni l'IP du client.
+  # Adresse(s) dont Symfony accepte les X-Forwarded-*. nginx transmet à PHP l'adresse de SON pair : ici le
+  # conteneur Traefik, dont l'IP change. Valeur = sous-réseau de « dokploy-network » (stable), obtenu sur le serveur :
+  #   docker network inspect dokploy-network --format '{{range .IPAM.Config}}{{.Subnet}} {{end}}'
+  # Seuls Traefik et les conteneurs reliés à ce réseau peuvent joindre nginx (aucun port publié).
+  # Ne jamais mettre REMOTE_ADDR. OBLIGATOIRE : vide, le site ne reconnaîtrait ni HTTPS ni l'IP du client.
   TRUSTED_PROXIES: ${TRUSTED_PROXIES:?TRUSTED_PROXIES manquant, voir .env.preprod.dist}
   # Choix du 2026-12-10 : la préproduction garde le paiement factice. NE JAMAIS reprendre cette valeur en production.
   FAKE_PAYMENT_ENABLED: "1"
 
+# Durcissement commun aux trois services de l'image PHP.
+x-php-runtime: &php-runtime
+  read_only: true
+  init: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+
 services:
   nginx:
-    image: mediator-nginx:${IMAGE_TAG:-preprod}
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.prod
-      target: nginx
-    ports:
-      # HTTP_BIND doit rester 127.0.0.1 : seul le reverse proxy TLS de l'hôte atteint nginx. Attention : les ports
-      # publiés par Docker contournent ufw ; avec 0.0.0.0 le port serait ouvert à Internet, sans TLS.
-      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:80"
+    image: ${NGINX_IMAGE:-mediator-nginx:${IMAGE_TAG:-preprod}}
+    # Seul service relié à Traefik. Dans Dokploy : ajouter le domaine sur le service « nginx », port 80.
+    networks: [default, dokploy-network]
     volumes:
       # Volumes partagés avec php, en lecture seule côté nginx
       - uploads:/var/www/html/public/uploads/products:ro
@@ -53,12 +62,24 @@ services:
     depends_on:
       php:
         condition: service_healthy
+        # nginx résout « php » au démarrage : le redémarrer quand php est recréé (nouvelle adresse)
+        restart: true
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 10s
+      start_interval: 2s
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /run
+      - /tmp
+    init: true
+    mem_limit: ${NGINX_MEM_LIMIT:-128m}
+    cpus: ${NGINX_CPUS:-1.0}
+    pids_limit: 200
     cap_drop: [ALL]
     cap_add: [CHOWN, SETGID, SETUID, NET_BIND_SERVICE]
     security_opt:
@@ -67,64 +88,150 @@ services:
     restart: unless-stopped
 
   php:
-    image: mediator-php:${IMAGE_TAG:-preprod}
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.prod
-      target: php
+    <<: *php-runtime
+    image: ${PHP_IMAGE:-mediator-php:${IMAGE_TAG:-preprod}}
     environment: *php-env
     volumes:
       - uploads:/var/www/html/public/uploads/products
       - media:/var/www/html/public/media
+      # Conservés entre deux déploiements : sessions et état des limiteurs (le cache compilé vient de l'image)
+      - sessions:/var/www/html/var/sessions
+      - share:/var/www/html/var/share
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+      # Seule partie du cache écrite à l'exécution (pools « système ») ; uid 33 = www-data
+      - /var/www/html/var/cache/prod/pools:size=64m,uid=33,gid=33,mode=0750
+    networks:
+      default:
+        # Nom propre à cette stack : « php » pourrait désigner aussi un conteneur voisin sur dokploy-network
+        aliases: [mediator-php]
+      backend:
+    mem_limit: ${PHP_MEM_LIMIT:-2g}
+    cpus: ${PHP_CPUS:-1.0}
+    pids_limit: 100
     depends_on:
       database:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
-      test: ["CMD-SHELL", "SCRIPT_NAME=/ping SCRIPT_FILENAME=/ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 15s
-    cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
+      # Vraie page qui interroge la base (catalogue), demandée à PHP-FPM avec le nom d'hôte de DEFAULT_URI :
+      # échoue si Symfony ne démarre pas, si la base est injoignable ou si le schéma n'est pas migré.
+      test:
+        - CMD-SHELL
+        - >-
+          h=$${DEFAULT_URI#*://};
+          out=$$(SCRIPT_NAME=/index.php SCRIPT_FILENAME=/var/www/html/public/index.php REQUEST_URI=/instruments
+          REQUEST_METHOD=GET SERVER_NAME=localhost SERVER_PORT=80 HTTP_HOST=$${h%%/*}
+          cgi-fcgi -bind -connect 127.0.0.1:9000)
+          && echo "$$out" | grep -qi '^content-type: text/html'
+          && ! echo "$$out" | head -n 12 | grep -q '^Status: [45]'
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 3s
     logging: *logging
     restart: unless-stopped
 
-  # Migrations Doctrine : service jetable du profil « deploy », JAMAIS lancé par un simple `up`. À exécuter
-  # volontairement, après sauvegarde de la base : docker compose ... run --rm migrate (voir vps-preprod.md).
-  migrate:
-    profiles: ["deploy"]
-    image: mediator-php:${IMAGE_TAG:-preprod}
-    command: php bin/console doctrine:migrations:migrate -n --allow-no-migration
-    environment: *php-env
-    depends_on:
-      database:
-        condition: service_healthy
+  # Sauvegarde de la base avant chaque migration : service ponctuel, exécuté à chaque `up`. Fichiers compressés
+  # dans le volume « backups » (les BACKUP_KEEP plus récents). Un échec bloque les migrations et le déploiement.
+  backup:
+    image: mariadb:11.4.14@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0
+    environment:
+      MYSQL_PWD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD manquant}
+      DB_NAME: ${DB_NAME:-app}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+    entrypoint: ["bash", "-euo", "pipefail", "-c"]
+    command:
+      - |
+        umask 077
+        f=/backups/db-$$(date +%Y%m%d-%H%M%S).sql.gz
+        mariadb-dump -h database -uroot --single-transaction --routines --triggers "$$DB_NAME" | gzip > "$$f.tmp"
+        gzip -dc "$$f.tmp" | tail -n 1 | grep -q 'Dump completed'
+        mv "$$f.tmp" "$$f"
+        echo "Sauvegarde : $$f ($$(stat -c %s "$$f") octets)"
+        ls -1t /backups/db-*.sql.gz | tail -n +$$((BACKUP_KEEP + 1)) | xargs -r rm -f --
+    volumes:
+      - backups:/backups
+    read_only: true
+    tmpfs:
+      - /tmp
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
+    networks: [backend]
+    mem_limit: 256m
+    pids_limit: 50
+    depends_on:
+      database:
+        condition: service_healthy
+    logging: *logging
+    restart: "no"
+
+  # Migrations Doctrine : service ponctuel, après la sauvegarde ; php et worker attendent son succès.
+  migrate:
+    <<: *php-runtime
+    image: ${PHP_IMAGE:-mediator-php:${IMAGE_TAG:-preprod}}
+    command: php bin/console doctrine:migrations:migrate -n --allow-no-migration
+    environment: *php-env
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+      - /var/www/html/var/cache/prod/pools:size=64m,uid=33,gid=33,mode=0750
+    networks: [backend]
+    mem_limit: ${MIGRATE_MEM_LIMIT:-512m}
+    cpus: ${MIGRATE_CPUS:-1.0}
+    pids_limit: 50
+    depends_on:
+      backup:
+        condition: service_completed_successfully
     logging: *logging
     restart: "no"
 
   # Consommateur Messenger (transport « async » : email de confirmation de commande).
-  # Après un déploiement, le worker est recréé avec l'image (docker compose up -d) ; il redémarre aussi seul toutes les heures.
+  # Après un déploiement, le worker est recréé avec l'image ; il redémarre aussi seul toutes les heures.
   worker:
-    image: mediator-php:${IMAGE_TAG:-preprod}
+    <<: *php-runtime
+    image: ${PHP_IMAGE:-mediator-php:${IMAGE_TAG:-preprod}}
     command: php bin/console messenger:consume async --time-limit=3600 --memory-limit=128M -v
     environment: *php-env
+    volumes:
+      # Signal « messenger:stop-workers » (cache applicatif) partagé avec php
+      - share:/var/www/html/var/share
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+      - /var/www/html/var/cache/prod/pools:size=64m,uid=33,gid=33,mode=0750
+    # SIGTERM : Messenger (extension pcntl) finit le message en cours avant de sortir. L'image PHP-FPM déclare
+    # SIGQUIT comme signal d'arrêt, d'où la surcharge.
+    stop_signal: SIGTERM
+    stop_grace_period: 60s
+    healthcheck:
+      # Le consommateur (processus « php ») tourne. La base est contrôlée par le service php.
+      test:
+        - CMD-SHELL
+        - >-
+          for p in /proc/[0-9]*; do [ "$$(cat $$p/comm 2>/dev/null)" = php ]
+          && grep -qa messenger:consume $$p/cmdline && exit 0; done; exit 1
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 5s
+    networks: [default, backend]
+    mem_limit: ${WORKER_MEM_LIMIT:-384m}
+    cpus: ${WORKER_CPUS:-1.0}
+    pids_limit: 50
     depends_on:
       database:
         condition: service_healthy
-    cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
+      migrate:
+        condition: service_completed_successfully
     logging: *logging
     restart: unless-stopped
 
   # Aucun port publié : joignable seulement depuis les autres conteneurs du projet.
   database:
-    image: mariadb:11.4.14
+    image: mariadb:11.4.14@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0
     environment:
       MARIADB_DATABASE: ${DB_NAME:-app}
       MARIADB_USER: ${DB_USER:-app}
@@ -138,6 +245,12 @@ services:
       timeout: 5s
       retries: 20
       start_period: 30s
+      start_interval: 3s
+    # Réseau sans accès à Internet, partagé avec les seuls services PHP
+    networks: [backend]
+    mem_limit: ${DB_MEM_LIMIT:-1g}
+    cpus: ${DB_CPUS:-1.0}
+    pids_limit: 500
     security_opt:
       - no-new-privileges:true
     logging: *logging
@@ -149,7 +262,9 @@ services:
   #   ssh -L 8025:127.0.0.1:8025 utilisateur@hote
   mailer:
     profiles: ["mailpit"]
-    image: axllent/mailpit:v1.34.1
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    mem_limit: ${MAILPIT_MEM_LIMIT:-256m}
+    pids_limit: 100
     ports:
       - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
     volumes:
@@ -161,20 +276,24 @@ services:
     logging: *logging
     restart: unless-stopped
 
-# Sous-réseau fixe : la passerelle (172.30.0.1) est l'adresse que voit nginx quand le reverse proxy TLS de
-# l'hôte arrive par la boucle locale ; c'est la valeur de TRUSTED_PROXIES. En cas de conflit avec un réseau
-# existant de l'hôte, changer le sous-réseau ICI et TRUSTED_PROXIES en conséquence.
 networks:
   default:
-    ipam:
-      config:
-        - subnet: 172.30.0.0/24
-          gateway: 172.30.0.1
+  # Base de données : réseau interne (ni accès sortant vers Internet, ni publication de port)
+  backend:
+    internal: true
+  # Réseau de Traefik, créé par Dokploy : seul nginx le rejoint
+  dokploy-network:
+    external: true
 
 volumes:
   database_data:
+  # Sauvegardes prises avant chaque migration (à copier aussi hors du serveur)
+  backups:
   # Images produits (VichUploader) : persistantes, à sauvegarder avec la base
   uploads:
+  # Sessions PHP et état applicatif (limiteurs) : conservés d'un déploiement à l'autre
+  sessions:
+  share:
   # Miniatures LiipImagine : régénérables, mais partagées entre php (écriture) et nginx (lecture)
   media:
   mailpit_data:

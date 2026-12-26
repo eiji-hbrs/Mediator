@@ -1,0 +1,22 @@
+# Surcharge pour essayer la préproduction EN LOCAL (sans Dokploy ni Traefik) : construit les images sur place,
+# publie nginx sur la boucle locale et remplace le réseau externe de Traefik par un réseau ordinaire.
+#   docker compose -f compose.preprod.yaml -f compose.preprod.build.yaml --env-file .env.preprod.local up -d --build
+# Ne pas utiliser sur le serveur.
+services:
+  php:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.prod
+      target: php
+
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.prod
+      target: nginx
+    ports:
+      # Toujours la boucle locale : les ports publiés par Docker contournent le pare-feu
+      - "127.0.0.1:${HTTP_PORT:-8080}:80"
+
+networks:
+  dokploy-network: !override {}
